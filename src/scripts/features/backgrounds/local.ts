@@ -1,4 +1,4 @@
-import { applyBackground, removeBackgrounds } from './index.ts'
+import { applyBackground, applyEmptyFilesBackground } from './index.ts'
 import { compressAsBlob, imageDimensions } from '../../shared/compress.ts'
 import { webkitRangeTrackColor } from '../../shared/dom.ts'
 import { needsChange } from '../../shared/time.ts'
@@ -197,7 +197,8 @@ async function removeLocalBackgrounds(): Promise<void> {
         if (filesIds.length > 0) {
             applyBackground(await mediaFromFiles(filesIds[0], local))
         } else {
-            removeBackgrounds()
+            const { backgrounds } = await storage.sync.get('backgrounds')
+            applyEmptyFilesBackground(backgrounds.color)
         }
 
         handleFilesSettingsOptions(local)
@@ -613,7 +614,7 @@ async function handleThumbnailClick(this: HTMLButtonElement, mouseEvent: MouseEv
 
 // Local to Background conversions
 
-export function lastUsedBackgroundFiles(metadatas: Local['backgroundFiles']): string[] {
+function lastUsedBackgroundFiles(metadatas: Local['backgroundFiles']): string[] {
     const sortedMetadata = Object.entries(metadatas).toSorted((a, b) => {
         return new Date(b[1].lastUsed).getTime() - new Date(a[1].lastUsed).getTime()
     })
@@ -621,7 +622,7 @@ export function lastUsedBackgroundFiles(metadatas: Local['backgroundFiles']): st
     return sortedMetadata.map(([id, _]) => id)
 }
 
-export async function mediaFromFiles(
+async function mediaFromFiles(
     id: string,
     local: Local,
     data?: LocalFileData,
@@ -748,13 +749,17 @@ async function generateImageFromVideo(file: File): Promise<Blob | null> {
     return blob
 }
 
-export async function localFilesCacheControl(backgrounds: Backgrounds, local: Local, needNew?: boolean): Promise<void> {
+export async function localFilesCacheControl(
+    backgrounds: Backgrounds,
+    local: Local,
+    options?: { refresh?: true; resolution?: 'full' },
+): Promise<void> {
     local = await sanitizeMetadatas(local)
 
     const ids = lastUsedBackgroundFiles(local.backgroundFiles)
 
     if (ids.length === 0) {
-        removeBackgrounds()
+        applyEmptyFilesBackground(backgrounds.color)
         return
     }
 
@@ -762,7 +767,7 @@ export async function localFilesCacheControl(backgrounds: Backgrounds, local: Lo
     const metadata = local.backgroundFiles[ids[0]]
     const lastUsed = new Date(metadata.lastUsed).getTime()
 
-    needNew ??= needsChange(freq, lastUsed)
+    const needNew = options?.refresh || (!options?.resolution && needsChange(freq, lastUsed))
 
     if (ids.length > 1 && needNew) {
         ids.shift()
@@ -774,7 +779,7 @@ export async function localFilesCacheControl(backgrounds: Backgrounds, local: Lo
         local.backgroundFiles[id].lastUsed = new Date().toString()
         storage.local.set(local)
     } else {
-        applyBackground(await mediaFromFiles(ids[0], local))
+        applyBackground(await mediaFromFiles(ids[0], local), options?.resolution)
     }
 }
 
@@ -784,7 +789,7 @@ async function saveFileToCache(id: string, filedata: LocalFileData): Promise<voi
     const cache = await getCache('local-files')
     const { full, small } = filedata
 
-    // Dumb down code from loop to force small/full
+    // These are legacy CacheStorage keys, not network destinations.
 
     const requestFull = new Request(`http://127.0.0.1:8888/${id}/full`)
     const requestSmall = new Request(`http://127.0.0.1:8888/${id}/small`)
@@ -799,7 +804,7 @@ async function saveFileToCache(id: string, filedata: LocalFileData): Promise<voi
     ])
 }
 
-export async function getFileFromCache(id: string): Promise<LocalFileData> {
+async function getFileFromCache(id: string): Promise<LocalFileData> {
     const cache = await getCache('local-files')
 
     const full = await (await cache?.match(`http://127.0.0.1:8888/${id}/full`))?.blob()

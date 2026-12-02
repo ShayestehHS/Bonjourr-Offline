@@ -7,8 +7,6 @@ import { getComposedPath } from '../../shared/dom.ts'
 import { tradThis } from '../../utils/translations.ts'
 import { storage } from '../../storage.ts'
 
-import type { LinkIconType } from '../../../types/shared.ts'
-
 interface EditStates {
     group: string
     folder: string
@@ -37,7 +35,6 @@ const domurl = document.getElementById('e-url') as HTMLInputElement
 const domiconfilelabel = document.getElementById('e-icon-file-label') as HTMLSpanElement
 const domiconfile = document.getElementById('e-icon-file') as HTMLInputElement
 const domicontype = document.getElementById('e-icon-type') as HTMLInputElement
-const domiconurl = document.getElementById('e-icon-url') as HTMLInputElement
 
 let inputToFocus: HTMLInputElement
 let buttonToSubmit: HTMLButtonElement
@@ -141,20 +138,17 @@ export async function populateDialogWithEditLink(
         if (link && !link.folder) {
             domurl.value = link.url ?? ''
 
-            const iconType = link.icon?.type ?? 'auto'
+            const iconType = link.icon?.type === 'file' ? 'file' : 'auto'
             const iconValue = link.icon?.value ?? ''
 
-            domiconurl.value = ''
             domiconfilelabel.textContent = tradThis('No file chosen')
+            domiconfile.value = ''
 
-            if (iconType === 'url' && iconValue) {
-                domiconurl.value = iconValue
-            }
             if (iconType === 'file') {
                 domiconfilelabel.textContent = iconValue
             }
 
-            toggleIconType(link.icon ? link.icon.type : 'auto')
+            toggleIconType(iconType)
         }
     }
 
@@ -189,7 +183,6 @@ function toggleEditInputs(): string[] {
     document.querySelector('#edit-pin')?.removeAttribute('disabled')
 
     domurl.value = ''
-    domiconurl.value = ''
     domtitle.value = ''
 
     if (container.mini) {
@@ -209,14 +202,14 @@ function toggleEditInputs(): string[] {
         } else if (target.synced && target.title) {
             inputs = ['unpin', 'delete']
         } else if (selectall) {
-            inputs = ['delete', 'refresh', 'add']
+            inputs = ['delete', 'add']
             setSubmitOnEnter('edit-add')
         } else if (target.title) {
             inputs = ['title', 'delete', 'unpin', 'apply']
         } else if (target.folder) {
             inputs = ['title', 'delete', 'apply']
         } else if (target.link) {
-            inputs = ['title', 'url*', 'icon', 'icon-url*', 'delete', 'refresh', 'apply']
+            inputs = ['title', 'url*', 'icon', 'delete', 'apply']
         } else {
             inputs = ['title', 'url*', 'add']
             inputToFocus = domurl
@@ -230,7 +223,7 @@ function toggleEditInputs(): string[] {
         } else if (selectall) {
             inputs = ['delete', 'unfolder']
         } else if (target.link) {
-            inputs = ['title', 'url*', 'icon', 'icon-url*', 'delete', 'apply', 'unfolder']
+            inputs = ['title', 'url*', 'icon', 'delete', 'apply', 'unfolder']
         } else {
             inputs = ['title', 'url*', 'add']
             inputToFocus = domurl
@@ -317,21 +310,6 @@ function toggleIconType(iconType: Event | string): void {
         selectIconType.value = iconType
     }
 
-    const editIconUrl = document.getElementById('e-icon-url') as HTMLInputElement
-    if (editIconUrl) { // disables the input when it's hidden, otherwise HTML complains
-        editIconUrl.disabled = iconType !== 'url'
-    }
-
-    // only shows refresh button when auto or url type
-    const refreshButton = document.getElementById('edit-refresh') as HTMLButtonElement
-    if (refreshButton) {
-        const showsRefreshButton = ['auto', 'url'].includes(iconType)
-        refreshButton.disabled = !showsRefreshButton
-        refreshButton?.classList.toggle('on', showsRefreshButton)
-    }
-
-    document.getElementById('edit-icon-url')?.classList.toggle('on', iconType === 'url')
-    document.getElementById('edit-icon-svg')?.classList.toggle('on', iconType === 'svg')
     document.getElementById('edit-icon-file')?.classList.toggle('on', iconType === 'file')
 }
 
@@ -345,10 +323,6 @@ function submitChanges(event: SubmitEvent): void {
 
     if (change === 'edit-icon') {
         toggleIconType(event)
-    }
-
-    if (change === 'edit-refresh') {
-        quickLinks(undefined, { refreshIcons: selected })
     }
 
     if (change === 'edit-delete') {
@@ -465,32 +439,8 @@ function applyLinkChanges(_origin: 'inputs' | 'button'): void {
         return
     }
 
-    // Step: Handle icon input data
-
-    let iconType: LinkIconType = 'auto'
-    let iconValue: string | undefined = undefined
-    const iconUrl = domiconurl.value
-    const iconFile = domiconfile.files?.[0]
-
-    if (isLinkIconType(domicontype.value)) {
-        iconType = domicontype.value
-        iconValue = undefined
-
-        if (iconType === 'url') {
-            iconValue = iconUrl
-        }
-
-        if (iconType === 'file' && iconFile) {
-            iconValue = iconFile.name
-        }
-
-        if (iconType === 'file' && !iconFile) {
-            iconType = 'file'
-            iconValue = undefined
-        }
-    }
-
-    // Step: Send data to link update
+    const iconType = isLinkIconType(domicontype.value) ? domicontype.value : 'auto'
+    const iconFile = iconType === 'file' ? domiconfile.files?.[0] : undefined
 
     quickLinks(undefined, {
         updateLink: {
@@ -499,7 +449,7 @@ function applyLinkChanges(_origin: 'inputs' | 'button'): void {
             url: document.querySelector<HTMLInputElement>('#e-url')?.value,
             icon: {
                 type: iconType,
-                value: iconValue,
+                value: iconFile?.name,
             },
             file: iconFile,
         },

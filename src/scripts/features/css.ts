@@ -3,22 +3,24 @@ import { stringMaxSize } from '../shared/generic.ts'
 import { eventDebounce } from '../utils/debounce.ts'
 import { tradThis } from '../utils/translations.ts'
 
-export function customCss(init?: string, event?: { styling: string }): void {
-    const stylelink = document.getElementById('styles') as HTMLStyleElement
+// Constructed stylesheets ignore @import; extension CSP restricts other resource URLs.
+const customStyles = new CSSStyleSheet()
 
+function applyStyle(value: string): void {
+    const css = stringMaxSize(value, 8080)
+    customStyles.replaceSync(css)
+    eventDebounce({ css })
+}
+
+export function customCss(init?: string, event?: { styling: string }): void {
     if (event) {
-        if (event?.styling !== undefined) {
-            const val = stringMaxSize(event.styling, 8080)
-            stylelink.textContent = val
-            eventDebounce({ css: val })
-        }
+        applyStyle(event.styling)
 
         return
     }
 
-    if (init) {
-        stylelink.textContent = init
-    }
+    customStyles.replaceSync(init ?? '')
+    document.adoptedStyleSheets.push(customStyles)
 
     onSettingsLoad(async () => {
         const { createCssEditor } = await import('./csseditor.ts')
@@ -39,10 +41,7 @@ export function customCss(init?: string, event?: { styling: string }): void {
         editor.textarea.setAttribute('aria-labelledby', 'lbl-css')
         editor.textarea.placeholder = tradThis('Type in your custom CSS')
 
-        editor.on('update', (value) => {
-            eventDebounce({ css: stringMaxSize(value, 8080) })
-            stylelink.textContent = stringMaxSize(value, 8080)
-        })
+        editor.on('update', applyStyle)
 
         editor.keyCommandMap.Tab = (e, selection, value) => {
             if (document.body.matches('.tabbing')) {

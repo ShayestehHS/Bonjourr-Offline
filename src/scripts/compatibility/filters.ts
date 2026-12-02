@@ -4,7 +4,7 @@ import { SYNC_DEFAULT } from '../defaults.ts'
 import { oldJSONToCSV } from '../features/quotes.ts'
 import { randomString } from '../shared/generic.ts'
 import { bundleLinks } from '../utils/bundlelinks.ts'
-import { isElem, isNumber } from '../features/links/helpers.ts'
+import { isElem } from '../features/links/helpers.ts'
 
 import type { Link, LinkElem, OldSync, Widgets } from '../../types/shared.ts'
 import type { Sync } from '../../types/sync.ts'
@@ -17,16 +17,6 @@ export function addAdvancedOptions(data: Import): Import {
     }
 
     data.advanced = data.advanced ?? SYNC_DEFAULT.advanced
-
-    return data
-}
-
-export function addShowUnitToWeather(data: Import): Import {
-    if (!data.weather) {
-        data.weather = SYNC_DEFAULT.weather
-    }
-
-    data.weather.show_unit = data.weather.show_unit ?? SYNC_DEFAULT.weather.show_unit
 
     return data
 }
@@ -60,18 +50,7 @@ export function newLinkIcons(data: Import): Import {
         }
 
         if (link.icon && typeof link.icon === 'string') {
-            const icon = link.icon as string
-            const faviconWasAutomatic = icon.startsWith('https://services.bonjourr.fr') || isNumber(icon)
-
-            // only used if automatic. When link icons had been refreshed, they stored the unix timestamp from when they were refreshed, so takes care of it
-            const autoValue = faviconWasAutomatic && isNumber(icon)
-                ? `https://services.bonjourr.fr/favicon/blob/${link.url}?r=${icon}`
-                : undefined
-
-            link.icon = {
-                type: faviconWasAutomatic ? 'auto' : 'url',
-                value: faviconWasAutomatic ? autoValue : icon,
-            }
+            link.icon = { type: 'auto' }
         }
 
         data[link._id] = link
@@ -99,16 +78,6 @@ export function fixNullBrightness(data: Import): Import {
     return data
 }
 
-export function addSupporters(data: Import): Import {
-    if (data.supporters === undefined) {
-        data.supporters = {
-            enabled: true,
-        }
-    }
-
-    return data
-}
-
 export function hideArrayToObject(data: Import): Import {
     const newhide: Sync['hide'] = {}
 
@@ -122,19 +91,13 @@ export function hideArrayToObject(data: Import): Import {
         if (data.hide[1]?.[0]) {
             newhide.greetings = true
         }
-        if (data.hide[1]?.[1]) {
-            newhide.weatherdesc = true
-        }
-        if (data.hide[1]?.[2]) {
-            newhide.weathericon = true
-        }
         if (data.hide[3]?.[0]) {
             newhide.settingsicon = true
         }
 
         data.hide = newhide
         data.time = !(data.hide.clock && data.hide.date)
-        data.main = !(data.hide.weatherdesc && data.hide.weathericon && data.hide.weathericon)
+        data.main = !newhide.greetings
     }
 
     return data
@@ -147,7 +110,6 @@ export function booleanSearchbarToObject(data: Import): Import {
             on: data.searchbar as boolean,
             newtab: data.searchbar_newtab as boolean,
             engine: (data.searchbar_engine as string | undefined)?.replace('s_', '') || 'google',
-            suggestions: false,
         }
     }
 
@@ -186,14 +148,9 @@ export function linkListToFlatObjects(data: Import): Import {
 
 export function newFontSystem(data: Import): Import {
     if (data.font) {
-        data.font.weightlist = data.font?.availWeights ?? []
-        data.font.url = undefined
-        data.font.availWeights = undefined
-
-        // Always assume it is NOT a system font, unless specified
-        if (data.font.system === undefined) {
-            data.font.system = false
-        }
+        data.font.weightlist ??= data.font.availWeights ?? []
+        delete data.font.url
+        delete data.font.availWeights
     }
 
     return data
@@ -383,25 +340,12 @@ export function linksDataMigration(data: Import): Import {
     return data
 }
 
-export function improvedWeather(data: Import): Import {
-    if (data.weather && data.weather?.geolocation === undefined) {
-        //@ts-expect-error -> old types
-        const oldLocation = data.weather?.location ?? []
-
-        data.weather.geolocation = 'approximate'
-        data.weather.geolocation = oldLocation.length === 0 ? 'off' : 'precise'
-    }
-
-    return data
-}
-
 /** Version 21: migrate from generic fields to a single "backgrounds" object */
 export function newBackgroundsField(data: Import): Import {
     const olddata = data as Partial<OldSync>
-    const defaults = structuredClone(SYNC_DEFAULT)
 
     if (!data.backgrounds) {
-        data.backgrounds = defaults.backgrounds
+        data.backgrounds = structuredClone(SYNC_DEFAULT.backgrounds)
     }
 
     if (olddata.background_blur !== undefined) {
@@ -415,10 +359,6 @@ export function newBackgroundsField(data: Import): Import {
     }
     if (olddata.unsplash) {
         data.backgrounds.frequency = olddata.unsplash?.every ?? 'hour'
-    }
-    if (olddata.unsplash?.collection) {
-        data.backgrounds.images = 'unsplash-images-collections'
-        data.backgrounds.queries = { 'unsplash-images-collections': olddata.unsplash.collection }
     }
 
     return data

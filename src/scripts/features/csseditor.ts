@@ -10,7 +10,3 @@ import type { EditorOptions, PrismEditor } from 'prism-code-editor'
 export function createCssEditor(options: EditorOptions): PrismEditor {
     return createEditor('#css-editor', options, defaultCommands())
 }
-
-export function createBackgroundUrlsEditor(options: EditorOptions): PrismEditor {
-    return createEditor('#background-urls-editor', options, defaultCommands())
-}

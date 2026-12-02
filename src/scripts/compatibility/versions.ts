@@ -14,7 +14,6 @@ export function filterByVersion(data: Partial<Sync>, version: SemVer): Partial<S
 
         if (minor < 2) {
             data = filter.addColorToFont(data)
-            data = filter.addShowUnitToWeather(data)
         }
 
         if (minor < 3) {
@@ -36,7 +35,6 @@ export function filterByVersion(data: Partial<Sync>, version: SemVer): Partial<S
     if (major < 20) {
         data = filter.analogClockOptions(data)
         data = filter.validateLinkGroups(data)
-        data = filter.addSupporters(data)
         data = filter.toIsoLanguageCode(data)
     }
 
@@ -51,7 +49,6 @@ export function filterByVersion(data: Partial<Sync>, version: SemVer): Partial<S
         data = filter.booleanSearchbarToObject(data)
         data = filter.linkListToFlatObjects(data)
         data = filter.hideArrayToObject(data)
-        data = filter.improvedWeather(data)
         data = filter.clockDateFormat(data)
     }
 

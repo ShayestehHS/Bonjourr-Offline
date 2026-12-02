@@ -10,8 +10,6 @@ const mobileUA = 'Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini'
 
 export const CURRENT_VERSION = '22.3.0'
 
-export const API_DOMAIN = 'https://services.bonjourr.fr'
-
 export const ENVIRONNEMENT: 'PROD' | 'DEV' | 'TEST' = globalThis.ENV ?? 'TEST'
 
 // attributes an ID to this tab to keep track of them
@@ -66,13 +64,6 @@ const DEFAULT_LANG = (() => {
         }
     }
     return 'en'
-})()
-
-// Countries that use imperial units (Fahrenheit): US, Liberia, Myanmar, some Caribbean islands
-const DEFAULT_UNIT = (() => {
-    const locale = navigator.language?.toLowerCase() ?? ''
-    const imperialLocales = ['en-us', 'en-lr', 'my-mm', 'en-bs', 'en-bz', 'en-ky', 'en-pw']
-    return imperialLocales.some((l) => locale.startsWith(l)) ? 'imperial' : 'metric'
 })()
 
 export const SEARCHBAR_ENGINES = [
@@ -132,17 +123,13 @@ export const SYNC_DEFAULT: Sync = {
         synced: [],
     },
     backgrounds: {
-        type: 'images',
+        type: 'color',
         fadein: 600,
         blur: 15,
         bright: 0.8,
         frequency: 'hour',
         color: '#185A63',
-        urls: '',
-        images: 'bonjourr-images-daylight',
-        videos: 'bonjourr-videos-daylight',
         mute: true,
-        queries: {},
         texture: {
             type: 'none',
         },
@@ -165,16 +152,6 @@ export const SYNC_DEFAULT: Sync = {
         background: '#fff2',
     },
     worldclocks: [],
-    weather: {
-        city: undefined,
-        unit: DEFAULT_UNIT,
-        show_unit: false,
-        provider: '',
-        moreinfo: 'none',
-        forecast: 'auto',
-        temperature: 'actual',
-        geolocation: 'approximate',
-    },
     greetingscustom: {
         morning: '',
         afternoon: '',
@@ -191,7 +168,6 @@ export const SYNC_DEFAULT: Sync = {
         on: false,
         opacity: 0.1,
         newtab: false,
-        suggestions: true,
         engine: 'default',
         request: '',
         placeholder: '',
@@ -199,7 +175,6 @@ export const SYNC_DEFAULT: Sync = {
     quotes: {
         on: false,
         author: false,
-        type: DEFAULT_LANG === 'zh-CN' ? 'hitokoto' : 'classic',
         frequency: 'day',
         last: undefined,
     },
@@ -227,9 +202,6 @@ export const SYNC_DEFAULT: Sync = {
         weightlist: [],
         weight: SYSTEM_OS === 'windows' ? '400' : '300',
     },
-    supporters: {
-        enabled: true,
-    },
     move: {
         selection: 'single',
         layouts: {},
@@ -237,15 +209,8 @@ export const SYNC_DEFAULT: Sync = {
 }
 
 export const LOCAL_DEFAULT: Local = {
-    syncType: PLATFORM === 'online' ? 'off' : 'browser',
-    gistToken: '',
     userQuoteSelection: 0,
     translations: undefined,
-    quotesCache: [],
-    backgroundUrls: {},
     backgroundFiles: {},
-    backgroundCollections: {},
     backgroundCompressFiles: true,
-    backgroundLastChange: '',
-    lastWeather: undefined,
 }

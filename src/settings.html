@@ -2,21 +2,6 @@
     <div></div>
 </div>
 
-<div id="supporters-notif-container" class="dropdown">
-    <div id="supporters-notif" tabindex="0">
-        <button id="supporters-notif-close" tabindex="0">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-                <use href="src/assets/labels/sprites.svg#icon-close"></use>
-            </svg>
-        </button>
-
-        <div id="supporters-notif-content">
-            <h3 id="supporters-notif-title"></h3>
-            <button id="supporters-notif-button"></button>
-        </div>
-    </div>
-</div>
-
 <div id="settings-notifications">
     <div class="settings-title"></div>
 
@@ -137,91 +122,9 @@
     <div class="wrapper">
         <label for="i_type" class="trn">Background type</label>
         <select id="i_type">
-            <option value="images" class="trn">Images</option>
-            <option value="videos" class="trn">Videos</option>
             <option value="files" class="trn">Local files</option>
-            <option value="urls" class="trn">URLs</option>
             <option value="color" class="trn">Solid color</option>
         </select>
-    </div>
-
-    <div id="background-provider-option" class="as as_provider dropdown">
-        <hr />
-
-        <div class="wrapper">
-            <label for="i_background-provider" class="trn">Provider</label>
-            <select id="i_background-provider"></select>
-        </div>
-
-        <div id="background-user-coll-option" class="dropdown">
-            <hr />
-
-            <div class="wrapper">
-                <span>
-                    <label for="i_collection" class="trn">Custom collection</label>
-                    <button
-                        class="tooltip ttcoll"
-                        title="Tips on Unsplash collections"
-                        aria-label="Tips on Unsplash collections"
-                    >
-                        ?
-                    </button>
-                </span>
-
-                <form id="f_background-user-coll" class="network-form">
-                    <div>
-                        <input
-                            type="text"
-                            name="background-user-coll"
-                            id="i_background-user-coll"
-                            placeholder="XSCVKUH"
-                            aria-label="Background collections"
-                            maxlength="256"
-                        />
-                        <button type="submit">
-                            <span></span>
-                        </button>
-                    </div>
-                    <small class="network-form-warning"></small>
-                </form>
-            </div>
-
-            <p class="tooltiptext dropdown ttcoll">
-                <span class="trn">Type the collection ID from its URL, add more by separating them with a comma.</span>
-                <a
-                    class="trn"
-                    href="https://bonjourr.fr/docs/overview/#collection"
-                    rel="noreferrer noopener"
-                    target="_blank"
-                >Learn more</a>
-            </p>
-        </div>
-
-        <div id="background-user-search-option" class="dropdown">
-            <hr />
-
-            <div class="wrapper">
-                <label for="i_background-user-search" class="trn">Custom search</label>
-
-                <form id="f_background-user-search" class="network-form">
-                    <div>
-                        <input
-                            type="text"
-                            name="background-user-search"
-                            id="i_background-user-search"
-                            placeholder="nature, winter"
-                            aria-label="Background search"
-                            maxlength="256"
-                            autocomplete="off"
-                        />
-                        <button type="submit">
-                            <span></span>
-                        </button>
-                    </div>
-                    <small class="network-form-warning"></small>
-                </form>
-            </div>
-        </div>
     </div>
 
     <div id="background-freq-option" class="dropdown">
@@ -426,17 +329,6 @@
         <p class="tooltiptext trn" id="background-local-tooltip">
             Use the button above to import files from your device and set them as backgrounds in Bonjourr.
         </p>
-    </div>
-
-    <div id="background-urls-option" class="dropdown">
-        <hr />
-
-        <div class="wrapper">
-            <label for="b_background-urls" class="trn">Background URLs</label>
-            <button id="b_background-urls" class="param-btn" disabled>Apply changes</button>
-        </div>
-
-        <div id="background-urls-editor"></div>
     </div>
 
     <div id="solid_options" class="dropdown">
@@ -1015,7 +907,7 @@
 </div>
 
 <div class="settings-title" id="main_title">
-    <h2 class="trn">Weather & Greetings</h2>
+    <h2 class="trn">Greetings</h2>
 </div>
 
 <div class="param">
@@ -1025,170 +917,6 @@
     </div>
 
     <div id="main_options" class="dropdown">
-        <hr />
-
-        <div class="wrapper">
-            <label for="i_geol" class="trn">Geolocation</label>
-
-            <form id="f_geol" class="network-form">
-                <div>
-                    <select id="i_geol">
-                        <option value="off" class="trn">Manual</option>
-                        <option value="approximate" class="trn">Approximate</option>
-                        <option value="precise" class="trn">Precise</option>
-                    </select>
-                    <button type="submit">
-                        <span></span>
-                    </button>
-                </div>
-                <small class="network-form-warning"></small>
-            </form>
-        </div>
-
-        <div id="location_options" class="dropdown">
-            <hr />
-
-            <div class="wrapper">
-                <label for="b_submitlocation" class="trn">Manual location</label>
-
-                <form id="f_location" class="network-form">
-                    <div>
-                        <input
-                            id="i_city"
-                            type="text"
-                            name="city"
-                            list="dl_cityfound"
-                            autocomplete="off"
-                            minlength="2"
-                            maxlength="64"
-                            spellcheck="false"
-                            aria-label="Location"
-                            required
-                        />
-
-                        <datalist id="dl_cityfound"></datalist>
-
-                        <button type="submit" id="b_submitlocation">
-                            <span></span>
-                        </button>
-                    </div>
-                    <small class="network-form-warning"></small>
-                </form>
-            </div>
-        </div>
-
-        <hr />
-
-        <div class="wrapper">
-            <label for="i_units" class="trn">Temperature unit</label>
-
-            <form id="f_units" class="network-form">
-                <div>
-                    <select id="i_units">
-                        <option value="metric" class="trn">Celsius</option>
-                        <option value="imperial" class="trn">Fahrenheit</option>
-                    </select>
-                    <button type="submit">
-                        <span></span>
-                    </button>
-                </div>
-                <small class="network-form-warning"></small>
-            </form>
-        </div>
-
-        <div class="as as_weather dropdown">
-            <hr />
-
-            <div class="show_unit wrapper">
-                <label for="i_show_unit" class="trn">Show temperature unit</label>
-                <input id="i_show_unit" class="switch" type="checkbox">
-            </div>
-
-            <hr />
-
-            <div class="wrapper">
-                <label for="i_forecast" class="trn">Forecast</label>
-                <select id="i_forecast">
-                    <option value="auto" class="trn">Automatic</option>
-                    <option value="always" class="trn">Always show</option>
-                    <option value="never" class="trn">Never show</option>
-                </select>
-            </div>
-
-            <hr />
-
-            <div class="wrapper">
-                <label for="i_temp" class="trn">Temperature</label>
-                <select id="i_temp">
-                    <option value="actual" class="trn">Actual</option>
-                    <option value="feelslike" class="trn">Feels like</option>
-                    <option value="both" class="trn">Both</option>
-                </select>
-            </div>
-
-            <hr />
-
-            <div class="wrapper">
-                <span>
-                    <label for="i_moreinfo" class="trn">Detailed weather</label>
-                    <button
-                        class="tooltip ttdetailledweather"
-                        title="What is detailed weather?"
-                        aria-label="What is detailed weather?"
-                    >
-                        ?
-                    </button>
-                </span>
-
-                <select id="i_moreinfo" class="">
-                    <option value="none" class="trn">None</option>
-                    <option value="accu">Accuweather</option>
-                    <option value="msnw">MSN Weather</option>
-                    <option value="yhw">Yahoo Weather</option>
-                    <option value="windy">Windy.com</option>
-                    <option value="custom" class="trn">Custom provider</option>
-                </select>
-            </div>
-
-            <p class="tooltiptext dropdown ttdetailledweather">
-                <span class="trn">Click on the weather widget to get detailed weather reports.</span>
-                <a
-                    class="trn"
-                    href="https://bonjourr.fr/docs/overview/#detailed-weather"
-                    rel="noreferrer noopener"
-                    target="_blank"
-                >Learn more</a>
-            </p>
-
-            <div id="weather_provider" class="dropdown">
-                <hr />
-                <div class="wrapper">
-                    <label for="i_provider" class="trn">Provider URL</label>
-                    <input
-                        id="i_provider"
-                        name="provider"
-                        type="text"
-                        placeholder="https://weatherbug.com/"
-                        maxlength="512"
-                        autocomplete="off"
-                        spellcheck="false"
-                    />
-                </div>
-            </div>
-
-            <hr />
-
-            <div class="wrapper">
-                <label for="i_weatherhide" class="trn">Show</label>
-                <select id="i_weatherhide">
-                    <option value="all" class="trn">Description and icon</option>
-                    <option value="icon" class="trn">Description only</option>
-                    <option value="desc" class="trn">Icon only</option>
-                    <option value="disabled" class="trn">Disabled</option>
-                </select>
-            </div>
-        </div>
-
         <hr />
 
         <div class="greethide wrapper">
@@ -1384,13 +1112,6 @@
             <input id="i_sbnewtab" class="switch" type="checkbox" />
         </div>
 
-        <hr />
-
-        <div class="wrapper">
-            <label for="i_sbsuggestions" class="trn">Suggestions</label>
-            <input id="i_sbsuggestions" class="switch" type="checkbox" />
-        </div>
-
         <div class="as as_searchbar dropdown">
             <hr />
 
@@ -1534,32 +1255,7 @@
                 <input id="i_qtauthor" class="switch" type="checkbox" />
             </div>
 
-            <hr />
-
-            <div class="wrapper">
-                <label for="i_qttype" class="trn">Quote type</label>
-
-                <form id="f_qttype" class="network-form">
-                    <div>
-                        <select id="i_qttype">
-                            <option value="classic" class="trn">Classic</option>
-                            <option value="inspirobot">Inspirobot</option>
-                            <option value="kaamelott">Kaamelott</option>
-                            <option value="stoic">Stoic</option>
-                            <option value="hitokoto">Hitokoto</option>
-                            <option value="office">The Office</option>
-                            <option value="user" class="trn">Custom</option>
-                            <option value="url">URL</option>
-                        </select>
-                        <button type="submit">
-                            <span></span>
-                        </button>
-                    </div>
-                    <small class="network-form-warning"></small>
-                </form>
-            </div>
-
-            <div id="quotes_userlist" class="dropdown">
+            <div id="quotes_userlist">
                 <hr />
 
                 <div class="wrapper">
@@ -1572,35 +1268,6 @@
                         placeholder="Author, Your quote.&#10;Author, Your second quote."
                         maxlength="8000"
                     ></textarea>
-                </div>
-            </div>
-
-            <div id="quotes_url" class="dropdown">
-                <hr />
-
-                <div class="wrapper">
-                    <label for="i_qturl">URL</label>
-
-                    <form id="f_qturl" class="network-form">
-                        <div>
-                            <input
-                                id="i_qturl"
-                                type="url"
-                                name="qturl"
-                                minlength="3"
-                                maxlength="512"
-                                placeholder="https://example.com/quotes.csv"
-                                autocomplete="off"
-                                autocorrect="off"
-                                autocapitalize="off"
-                                spellcheck="false"
-                            />
-                            <button type="submit">
-                                <span></span>
-                            </button>
-                        </div>
-                        <small class="network-form-warning"></small>
-                    </form>
                 </div>
             </div>
 
@@ -1768,34 +1435,12 @@
 
     <div class="param">
         <div class="wrapper">
-            <span>
-                <label for="i_customfont" class="trn">Font family</label>
-                <button
-                    class="tooltip ttfontfamily"
-                    title="Where can I preview these fonts?"
-                    aria-label="Where can I preview these fonts?"
-                >
-                    ?
-                </button>
-            </span>
-
-            <form id="f_customfont" class="network-form">
-                <div>
-                    <input list="dl_fontfamily" id="i_customfont" type="text" name="customfont" autocomplete="off" />
-                    <datalist id="dl_fontfamily"></datalist>
-
-                    <button type="submit">
-                        <span></span>
-                    </button>
-                </div>
-                <small class="network-form-warning"></small>
+            <label for="i_customfont" class="trn">Local font family</label>
+            <form id="f_customfont" class="split-inputs">
+                <input id="i_customfont" type="text" name="customfont" autocomplete="off" />
+                <button type="submit" class="param-btn trn">Apply</button>
             </form>
         </div>
-
-        <p class="tooltiptext dropdown ttfontfamily">
-            <span class="trn">These fonts come from Fontsource.</span>
-            <a class="trn" href="https://fontsource.org/" rel="noreferrer noopener" target="_blank">Preview fonts</a>
-        </p>
 
         <hr />
 
@@ -1920,47 +1565,6 @@
     <div class="param" id="css-editor"></div>
 </div>
 
-<div class="as as_updates dropdown" id="notifications_title">
-    <div class="settings-title">
-        <h2 class="trn">Notifications</h2>
-    </div>
-
-    <div class="param">
-        <div class="wrapper">
-            <label for="i_announce" class="trn">Updates</label>
-            <input id="i_announce" class="switch" type="checkbox" />
-        </div>
-
-        <hr />
-
-        <div class="supporters-notif wrapper">
-            <span>
-                <label for="i_supporters_notif" class="trn">Supporters</label>
-                <button
-                    class="tooltip ttsupporters"
-                    title="What are supporters notifications?"
-                    aria-label="What are supporters notifications?"
-                >
-                    ?
-                </button>
-            </span>
-
-            <input id="i_supporters_notif" class="switch" type="checkbox" />
-        </div>
-
-        <p class="tooltiptext dropdown ttsupporters">
-            <!-- deno-fmt-ignore -->
-            <span class="trn">The supporters notification appears at the top of your settings to thank those who support our work through donations.</span>
-            <a
-                class="trn"
-                href="https://bonjourr.fr/docs/overview/#supporters-notification"
-                rel="noreferrer noopener"
-                target="_blank"
-            >Learn more</a>
-        </p>
-    </div>
-</div>
-
 <div class="settings-title" id="settings-management_title">
     <h2 class="trn">Settings management</h2>
 
@@ -1978,140 +1582,6 @@
 </div>
 
 <div class="param" id="settings-management">
-    <div id="settings-sync-options" class="as as_sync dropdown">
-        <div class="wrapper">
-            <label for="i_synctype" class="trn">Synchronization type</label>
-
-            <select id="i_synctype">
-                <option class="trn not-online" value="browser" selected>Browser</option>
-                <option value="gist">Github Gist</option>
-                <option class="trn" value="url">Distant URL</option>
-                <option class="trn" value="off">Disabled</option>
-            </select>
-        </div>
-
-        <div id="disabled-sync" class="dropdown firefox-only">
-            <hr />
-
-            <div class="wrapper">
-                <span>
-                    <span class="trn">Persistent storage</span>
-                    <button
-                        class="tooltip ttpersistentstorage"
-                        title="What is persistent storage?"
-                        aria-label="What is persistent storage?"
-                    >
-                        ?
-                    </button>
-                </span>
-                <button id="b_storage-persist" class="param-btn trn">Ask permission</button>
-            </div>
-
-            <p class="tooltiptext dropdown ttpersistentstorage">
-                <!-- deno-fmt-ignore -->
-                <span class="trn">Enabling persistent storage ensures that Firefox will remember your settings for as long as possible.</span>
-            </p>
-        </div>
-
-        <div id="gist-sync" class="dropdown">
-            <hr />
-
-            <div class="wrapper">
-                <span class="trn">Authentification token</span>
-
-                <form id="f_gistsync" class="network-form">
-                    <div>
-                        <input
-                            type="text"
-                            name="gistsync"
-                            id="i_gistsync"
-                            maxlength="93"
-                            aria-label="Synchronization using Github Gist"
-                            autocomplete="github-token"
-                        />
-                        <button type="submit" id="b_gistsync">
-                            <span></span>
-                        </button>
-                    </div>
-                    <small class="network-form-warning"></small>
-                </form>
-            </div>
-
-            <hr />
-
-            <div class="wrapper">
-                <span class="trn">Synchronize</span>
-
-                <div id="gist-sync-actions">
-                    <button id="b_gistdown" class="param-btn" disabled>
-                        <svg width="16" height="16" aria-hidden="true">
-                            <use href="src/assets/labels/sprites.svg#icon-download"></use>
-                        </svg>
-                        <span class="trn">Get</span>
-                    </button>
-                    <button id="b_gistup" class="param-btn" disabled>
-                        <svg width="16" height="16" aria-hidden="true">
-                            <use href="src/assets/labels/sprites.svg#icon-upload"></use>
-                        </svg>
-
-                        <span class="trn">Send</span>
-                    </button>
-                </div>
-            </div>
-
-            <hr />
-
-            <div class="wrapper">
-                <span class="trn">Server status</span>
-                <div id="gist-sync-status-wrapper">
-                    <span id="gist-sync-status-base"></span>
-                </div>
-            </div>
-        </div>
-
-        <div id="url-sync" class="dropdown">
-            <hr />
-
-            <div class="wrapper">
-                <span class="trn">URL</span>
-
-                <form id="f_urlsync" class="network-form">
-                    <div>
-                        <input
-                            type="text"
-                            name="i_urlsync"
-                            id="i_urlsync"
-                            maxlength="256"
-                            aria-label="Synchronization using a distant URL"
-                            autocomplete="urlsync"
-                        />
-                        <button type="submit" id="b_urlsync">
-                            <span></span>
-                        </button>
-                    </div>
-                    <small class="network-form-warning"></small>
-                </form>
-            </div>
-
-            <hr />
-
-            <div class="wrapper">
-                <span class="trn">Distant URL</span>
-
-                <div id="url-sync-actions">
-                    <button id="b_urldown" class="param-btn" disabled>
-                        <svg width="16" height="16" aria-hidden="true">
-                            <use href="src/assets/labels/sprites.svg#icon-download"></use>
-                        </svg>
-                        <span class="trn">Get</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <hr />
-    </div>
-
     <a id="file-download" href="" download="" aria-hidden="true" tabindex="-1">export download link</a>
     <input id="file-import" type="file" name="file-import" accept="application/json, text/plain" />
 

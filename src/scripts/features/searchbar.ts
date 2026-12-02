@@ -1,11 +1,9 @@
 import { EXTENSION, IS_MOBILE, PLATFORM, SEARCHBAR_ENGINES } from '../defaults.ts'
 import { opacityFromHex, stringMaxSize } from '../shared/generic.ts'
 import { hexColorFromSplitRange } from '../shared/dom.ts'
-import { getLang, tradThis } from '../utils/translations.ts'
+import { tradThis } from '../utils/translations.ts'
 import { eventDebounce } from '../utils/debounce.ts'
-import { apiWebSocket } from '../shared/api.ts'
 import { storage } from '../storage.ts'
-import { parse } from '../utils/parse.ts'
 
 import type { SearchEngines } from '../../types/shared.ts'
 import type { Searchbar } from '../../types/sync.ts'
@@ -16,26 +14,14 @@ type SearchbarUpdate = {
     engine?: string
     newtab?: boolean
     width?: string
-    suggestions?: boolean
     placeholder?: string
     request?: true
     background?: true
 }
 
-type Suggestions = {
-    text: string
-    desc?: string
-    image?: string
-}[]
-
-type UndefinedElement = Element | undefined | null
-
 const customEngineForm = networkForm('f_sbrequest')
-
-let socket: WebSocket | undefined
 const domainPattern = /^(?!.*\s)(?:https?:\/\/)?([a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.[a-zA-Z0-9-]{2,})/i
 
-const domsuggestions = document.getElementById('sb-suggestions') as HTMLUListElement | undefined
 const domcontainer = document.getElementById('sb_container') as HTMLDivElement | undefined
 const domsearchbar = document.getElementById('searchbar') as HTMLInputElement | undefined
 const dombuttons = document.getElementById('sb-buttons') as HTMLDivElement | undefined
@@ -45,7 +31,6 @@ const display = (shown = false) => domcontainer?.classList.toggle('hidden', !sho
 const setEngine = (value = 'google') => domcontainer?.setAttribute('data-engine', value)
 const setRequest = (value = '') => domcontainer?.setAttribute('data-request', stringMaxSize(value, 512))
 const setNewtab = (value = false) => domcontainer?.setAttribute('data-newtab', value.toString())
-const setSuggestions = (value = true) => domcontainer?.setAttribute('data-suggestions', value.toString())
 const setPlaceholder = (value = '') => domsearchbar?.setAttribute('placeholder', value)
 const setWidth = (value = 30) =>
     document.documentElement.style.setProperty('--searchbar-width', `${value.toString()}em`)
@@ -69,7 +54,6 @@ export function searchbar(init?: Searchbar, update?: SearchbarUpdate): void {
         setRequest(init?.request)
         setNewtab(init?.newtab)
         setPlaceholder(init?.placeholder)
-        setSuggestions(init?.suggestions)
         setBackground(init?.background)
 
         dombuttons?.addEventListener('click', focusSearchbar)
@@ -95,7 +79,6 @@ async function updateSearchbar({
     background,
     placeholder,
     request,
-    suggestions,
     width,
 }: SearchbarUpdate): Promise<void> {
     const { searchbar } = await storage.sync.get('searchbar')
@@ -108,11 +91,6 @@ async function updateSearchbar({
         toggleSettingsDropdown('searchbar_request', engine === 'custom')
         searchbar.engine = engine
         setEngine(engine)
-    }
-
-    if (suggestions !== undefined) {
-        searchbar.suggestions = suggestions
-        setSuggestions(suggestions)
     }
 
     if (newtab !== undefined) {
@@ -224,10 +202,6 @@ function submitSearch(e: Event): void {
         return
     }
 
-    if (socket) {
-        socket.close()
-    }
-
     if (canUseDefault && engine === 'default') {
         ;(EXTENSION as typeof chrome)?.search.query({
             disposition: newtab ? 'NEW_TAB' : 'CURRENT_TAB',
@@ -249,234 +223,11 @@ function submitSearch(e: Event): void {
 }
 
 //
-//	Suggestions
-//
-
-function initSuggestions(): void {
-    function selectShownResult(next: UndefinedElement): UndefinedElement {
-        return next?.classList.contains('shown') ? next : null
-    }
-
-    function applyResultContentToInput(elem: UndefinedElement): void {
-        if (!(elem && domsearchbar)) {
-            return
-        }
-
-        domsearchbar.value = elem?.querySelector('.suggest-result')?.textContent ?? ''
-    }
-
-    for (let ii = 0; ii < 10; ii++) {
-        const li = document.createElement('li')
-        const image = document.createElement('img')
-        const wrapper = document.createElement('div')
-        const result = document.createElement('p')
-        const description = document.createElement('p')
-
-        li.setAttribute('tabindex', '0')
-        image.setAttribute('draggable', 'false')
-        image.setAttribute('width', '16')
-        image.setAttribute('height', '16')
-
-        result.classList.add('suggest-result')
-        description.classList.add('suggest-desc')
-
-        wrapper.appendChild(result)
-        wrapper.appendChild(description)
-        li.appendChild(image)
-        li.appendChild(wrapper)
-
-        li.addEventListener('mouseenter', () => {
-            domcontainer?.querySelector('li[aria-selected="true"]')?.removeAttribute('aria-selected')
-            li?.setAttribute('aria-selected', 'true')
-        })
-
-        li.addEventListener('mouseleave', () => {
-            li?.removeAttribute('aria-selected')
-        })
-
-        li.addEventListener('click', (e) => {
-            applyResultContentToInput(li)
-            submitSearch(e)
-        })
-
-        domsuggestions?.appendChild(li)
-    }
-
-    function toggleSuggestions(e: FocusEvent): void {
-        const relatedTarget = e?.relatedTarget as Element
-        const targetIsResult = relatedTarget?.parentElement?.id === 'sb-suggestions'
-        const hasResults = document.querySelectorAll('#sb-suggestions li.shown')?.length > 0
-        const isFocus = e.type === 'focus'
-
-        if (!targetIsResult) {
-            domsuggestions?.classList.toggle('shown', isFocus && hasResults)
-        }
-    }
-
-    function navigateSuggestions(e: KeyboardEvent): void {
-        const isArrowDown = e.code === 'ArrowDown'
-        const isArrowUp = e.code === 'ArrowUp'
-        const isEnter = e.code === 'Enter'
-        const isEscape = e.code === 'Escape'
-        let lastSelected = domsuggestions?.querySelector('li[aria-selected="true"]')
-
-        lastSelected?.removeAttribute('aria-selected')
-
-        if (isEscape) {
-            return
-        }
-
-        if (isArrowDown) {
-            lastSelected = selectShownResult(lastSelected?.nextElementSibling) ??
-                domsuggestions?.querySelector('li.shown')
-            applyResultContentToInput(lastSelected)
-        }
-
-        if (isArrowUp) {
-            lastSelected = selectShownResult(lastSelected?.previousElementSibling)
-            applyResultContentToInput(lastSelected)
-            e.preventDefault()
-        }
-
-        if (isEnter && lastSelected) {
-            applyResultContentToInput(lastSelected)
-            submitSearch(e)
-        }
-
-        lastSelected?.setAttribute('aria-selected', 'true')
-    }
-
-    function hideResultsAndSuggestions(): void {
-        const children = Object.values(domsuggestions?.children ?? [])
-        for (const child of children) {
-            child.classList.remove('shown')
-        }
-        domsuggestions?.classList.remove('shown')
-    }
-
-    async function createSuggestionSocket(): Promise<void> {
-        socket = await apiWebSocket('suggestions')
-
-        socket?.addEventListener('message', (event: MessageEvent) => {
-            const data = parse<Suggestions | { error: string }>(event.data)
-
-            if (Array.isArray(data)) {
-                suggestions(data as Suggestions)
-            } else if (data?.error) {
-                createSuggestionSocket()
-            }
-        })
-    }
-
-    domcontainer?.addEventListener('keydown', navigateSuggestions)
-    domsearchbar?.addEventListener('focus', toggleSuggestions)
-    domsearchbar?.addEventListener('blur', toggleSuggestions)
-    emptyButton?.addEventListener('click', hideResultsAndSuggestions)
-
-    createSuggestionSocket()
-}
-
-function suggestions(results: Suggestions): void {
-    const input = domsearchbar as HTMLInputElement
-    const liList = domsuggestions?.querySelectorAll('li') ?? []
-
-    domsuggestions?.classList.toggle('shown', results.length > 0)
-    domsuggestions?.querySelector('li[aria-selected="true"]')?.removeAttribute('aria-selected')
-
-    liList.forEach((li, i) => {
-        const result = results[i]
-        const resultdom = li.querySelector('.suggest-result')
-        const descdom = li.querySelector('.suggest-desc')
-
-        if (!(result && resultdom && descdom)) {
-            return
-        }
-
-        // flaw: suggestions magnifying glass isn't colored by --font-on-blur-color
-        const searchIcon = 'src/assets/interface/magnifying-glass.svg'
-        const image = result.image ?? searchIcon
-        const desc = result.desc ?? ''
-
-        if (resultdom) {
-            resultdom.textContent = result.text
-        }
-
-        if (result.text.includes(input.value)) {
-            const queryIndex = result.text.indexOf(input.value)
-            const startdom = document.createElement('span')
-            const querydom = document.createElement('b')
-            const enddom = document.createElement('span')
-
-            startdom.textContent = result.text.slice(0, queryIndex)
-            querydom.textContent = result.text.slice(queryIndex, input.value.length)
-            enddom.textContent = result.text.slice(input.value.length)
-
-            resultdom.textContent = ''
-            resultdom.appendChild(startdom)
-            resultdom.appendChild(querydom)
-            resultdom.appendChild(enddom)
-        }
-
-        const imgdom = li.querySelector('img') as HTMLImageElement
-        imgdom.classList.toggle('default-search-icon', image === searchIcon)
-        imgdom.src = image
-
-        descdom.textContent = desc
-        li.classList.toggle('shown', !!result)
-
-        // This cuts results short if it overflows the interface
-        const rect = li.getBoundingClientRect()
-        const yLimit = rect.y + rect.height + 40 // 40 is arbitrary padding in px
-        const isOverflowing = yLimit > document.body.offsetHeight
-
-        if (isOverflowing) {
-            li.classList.remove('shown')
-        }
-    })
-
-    if (domsuggestions?.querySelectorAll('li.shown')?.length === 0) {
-        domsuggestions?.classList.remove('shown')
-    }
-}
-
-//
 //	Searchbar Events
 //
 
-function handleUserInput(e: Event): void {
-    const value = ((e as InputEvent).target as HTMLInputElement).value ?? ''
-    const hasProtocol = value.startsWith('http://') || value.startsWith('https://')
-    const withProtocol = hasProtocol ? value : `https://${value}`
-    const startsTypingProtocol = 'https://'.startsWith(value) || 'http://'.startsWith(value)
-
-    // Button display toggle
-    if (domsearchbar) {
-        toggleInputButton(value.length > 0)
-    }
-
-    if (value === '') {
-        for (const li of document.querySelectorAll('#sb-suggestions li.shown') ?? []) {
-            li.classList.remove('shown')
-        }
-        domsuggestions?.classList.remove('shown')
-        return
-    }
-
-    if (startsTypingProtocol || isValidUrl(withProtocol)) {
-        domsuggestions?.classList.remove('shown')
-        return
-    }
-
-    if (domcontainer?.dataset.suggestions === 'true' && domsuggestions?.childElementCount === 0) {
-        initSuggestions()
-    }
-
-    // request suggestions
-    if (domcontainer?.dataset.suggestions === 'true' && socket && socket.readyState === socket.OPEN) {
-        const engine = (domcontainer?.dataset.engine ?? 'ddg').replace('custom', 'ddg').replace('default', 'google')
-        const query = encodeURIComponent(value ?? '')
-        socket.send(JSON.stringify({ q: query, with: engine, lang: getLang() }))
-    }
+function handleUserInput(): void {
+    toggleInputButton(!!domsearchbar?.value)
 }
 
 function toggleInputButton(enabled: boolean): void {

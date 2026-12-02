@@ -49,10 +49,9 @@ Deno.test('1.10.0', async (t) => {
             assert(linkkeys.length > 0)
         })
 
-        await t.step('Correct values', () => {
-            const str = JSON.stringify(res)
-            assert(str.includes('https://www.youtube.com/'))
-            assert(str.includes('https://api.faviconkit.com/www.youtube.com/144'))
+        await t.step('Keeps the saved website', () => {
+            const links = linkkeys.map((key) => res[key] as Link)
+            assert(links.some((link) => 'url' in link && link.url === 'https://www.youtube.com/'))
         })
 
         await t.step('Valid links', () => {
@@ -121,8 +120,8 @@ Deno.test('20.4.2', async (t) => {
             assert(old.background_bright === res.backgrounds.bright)
         })
 
-        await t.step('Unsplash collection', () => {
-            assert(old.unsplash.collection === res.backgrounds.queries['unsplash-images-collections'])
+        await t.step('Drops the remote collection', () => {
+            assert(!('queries' in res.backgrounds))
         })
 
         await t.step('Frequency', () => {

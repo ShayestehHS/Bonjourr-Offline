@@ -2,7 +2,6 @@ import { addOverlay, interfaceFade, removeOverlay, removeSelection, setAllAligns
 import { toggleSettingsDropdown } from '../../settings.ts'
 import { transitioner } from '../../utils/transitioner.ts'
 import { storage } from '../../storage.ts'
-import { weather } from '../weather/index.ts'
 import {
     addGridWidget,
     getLayout,
@@ -47,13 +46,6 @@ export function toggleWidget(data: Sync, widget: [Widgets, boolean]): void {
         // add/remove widget overlay only when editing move
         if (isEditing()) {
             on ? addOverlay(id) : removeOverlay(id)
-        }
-
-        // Apply weather if re-enabled
-        if (id === 'main' && on === true) {
-            storage.local.get('lastWeather').then((local) => {
-                weather({ sync: newdata, lastWeather: local.lastWeather })
-            })
         }
     })
 

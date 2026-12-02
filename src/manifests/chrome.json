@@ -1,9 +1,9 @@
 {
     "manifest_version": 3,
-    "name": "__MSG_extensionName__",
-    "short_name": "Bonjourr",
+    "name": "Bonjourr Offline",
+    "short_name": "Bonjourr Offline",
     "version": "22.3.0",
-    "description": "__MSG_extensionDesc__",
+    "description": "A local-only new tab page based on Bonjourr.",
     "author": "Victor Azevedo and Tahoe Beetschen",
     "default_locale": "en",
     "icons": {
@@ -13,9 +13,12 @@
         "newtab": "index.html"
     },
     "action": {
-        "title": "__MSG_extensionName__"
+        "title": "Bonjourr Offline"
     },
     "offline_enabled": true,
+    "content_security_policy": {
+        "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"
+    },
     "background": {
         "service_worker": "src/scripts/service-worker.js"
     },

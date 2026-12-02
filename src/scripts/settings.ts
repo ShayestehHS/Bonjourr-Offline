@@ -1,17 +1,12 @@
 import { darkmode, favicon, pageControl, tabTitle, textShadow } from './features/others.ts'
-import { initSupportersSettingsNotif, supportersNotifications } from './features/supporters.ts'
-import { customFont, fontIsAvailableInSubset, systemfont } from './features/fonts.ts'
-import { backgroundUpdate, initBackgroundOptions, toggleMuteStatus } from './features/backgrounds/index.ts'
-import { buildBackgroundUrls, parseUrlList } from './features/backgrounds/urls.ts'
+import { customFont, systemfont } from './features/fonts.ts'
+import { backgroundUpdate, getBackgroundType, initBackgroundOptions, toggleMuteStatus } from './features/backgrounds/index.ts'
 import { changeGroupTitle, initGroups } from './features/links/groups.ts'
-import { synchronization } from './features/synchronization/index.ts'
-import { interfacePopup } from './features/popup.ts'
 import { moveElements } from './features/move/index.ts'
 import { hideElements } from './features/hide.ts'
 import { linksImport } from './features/links/bookmarks.ts'
 import { quickLinks } from './features/links/index.ts'
 import { searchbar } from './features/searchbar.ts'
-import { weather } from './features/weather/index.ts'
 import { quotes } from './features/quotes.ts'
 import { notes } from './features/notes.ts'
 import { clock } from './features/clock/index.ts'
@@ -20,7 +15,7 @@ import { togglePomodoroFocus } from './features/pomodoro.ts'
 import { openSettingsButtonEvent } from './features/contextmenu.ts'
 
 import { colorInput, fadeOut, inputThrottle, turnRefreshButton, webkitRangeTrackColor } from './shared/dom.ts'
-import { BROWSER, IS_MOBILE, PLATFORM, SYNC_DEFAULT } from './defaults.ts'
+import { IS_MOBILE, PLATFORM, SYNC_DEFAULT } from './defaults.ts'
 import { toggleTraduction, tradThis, traduction } from './utils/translations.ts'
 import { settingsNotifications } from './utils/notifications.ts'
 import { getPermissions } from './utils/permissions.ts'
@@ -116,7 +111,6 @@ function settingsInitEvent(event: Event): void {
     traduction(settings, sync.lang)
     translatePlaceholders()
     initBackgroundOptions(sync, local)
-    initSupportersSettingsNotif(sync)
     initOptionsValues(sync, local)
     initOptionsEvents()
     settingsFooter()
@@ -178,7 +172,7 @@ function initOptionsValues(data: Sync, local: Local): void {
     setInput('i_row', data.linksrow || 8)
     setInput('i_icon_radius', data.linkiconradius || 1.1)
     setInput('i_linkstyle', data.linkstyle || 'default')
-    setInput('i_type', data.backgrounds.type || 'images')
+    setInput('i_type', getBackgroundType(data.backgrounds, local))
     setInput('i_freq', data.backgrounds?.frequency || 'hour')
     setInput('i_dark', data.dark || 'system')
     setInput('i_favicon', data.favicon ?? '')
@@ -206,9 +200,7 @@ function initOptionsValues(data: Sync, local: Local): void {
     setInput('i_sbwidth', data.searchbar?.width ?? 30)
     setInput('i_sbrequest', data.searchbar?.request || '')
     setInput('i_qtfreq', data.quotes?.frequency || 'day')
-    setInput('i_qttype', data.quotes?.type || 'classic')
     setInput('i_qtlist', userQuotes ?? '')
-    setInput('i_qturl', data.quotes?.url ?? '')
     setInput('i_clockface', data.analogstyle?.face || 'none')
     setInput('i_clockhands', data.analogstyle?.hands || 'none')
     setInput('i_clockshape', data.analogstyle?.shape || 'round')
@@ -219,17 +211,10 @@ function initOptionsValues(data: Sync, local: Local): void {
     setInput('i_greetsize', data.greetingsize ?? 3)
     setInput('i_greetmode', data.greetingsmode ?? 'auto')
     setInput('i_timezone', data.clock?.timezone || 'auto')
-    setInput('i_geol', data.weather?.geolocation || 'approximate')
-    setInput('i_units', data.weather?.unit ?? 'metric')
-    setInput('i_forecast', data.weather?.forecast || 'auto')
-    setInput('i_temp', data.weather?.temperature || 'actual')
-    setInput('i_moreinfo', data.weather?.moreinfo || 'none')
-    setInput('i_provider', data.weather?.provider ?? '')
     setInput('i_weight', data.font?.weight || '300')
     setInput('i_font-color', data.font.color ?? '#ffffff')
     setInput('i_size', data.font?.size || (IS_MOBILE ? '11' : '14'))
 
-    setInput('i_synctype', local.syncType ?? (PLATFORM === 'online' ? 'off' : 'browser'))
     setInput('i_pmdr_volume', data.pomodoro?.volume ?? 0.7)
     setInput('i_pmdr_alarms', data.pomodoro?.alarm ?? 'marimba')
     setInput('i_pmdr_break', data.pomodoro?.timeFor.break / 60)
@@ -237,11 +222,7 @@ function initOptionsValues(data: Sync, local: Local): void {
     setInput('i_pmdr_pomodoro', data.pomodoro?.timeFor.pomodoro / 60)
     setInput('i_pmdr_longbreak', data.pomodoro?.timeFor.longbreak / 60)
 
-    setFormInput('i_city', local.lastWeather?.approximation?.city ?? 'Paris', data.weather.city)
     setFormInput('i_customfont', systemfont.placeholder, data.font?.family)
-    setFormInput('i_gistsync', 'github_pat_XX000X00X', local?.gistToken)
-    setFormInput('i_urlsync', 'https://pastebin.com/raw/y7XhhiDs', local?.distantUrl)
-
     setCheckbox('i_showall', data.showall)
     setCheckbox('i_settingshide', data.hide?.settingsicon ?? false)
     setCheckbox('i_background-mute-videos', data.backgrounds.mute ?? true)
@@ -253,7 +234,6 @@ function initOptionsValues(data: Sync, local: Local): void {
     setCheckbox('i_seconds', data.clock?.seconds ?? false)
     setCheckbox('i_worldclocks', data.clock?.worldclocks ?? false)
     setCheckbox('i_main', data.main)
-    setCheckbox('i_show_unit', data.weather.show_unit ?? false)
     setCheckbox('i_greethide', !data.hide?.greetings)
     setCheckbox('i_notes', data.notes?.on ?? false)
     setCheckbox('i_sb', data.searchbar?.on ?? false)
@@ -262,13 +242,8 @@ function initOptionsValues(data: Sync, local: Local): void {
     setCheckbox('i_pmdr_sound', data.pomodoro?.sound ?? true)
     setCheckbox('i_ampm', data.clock?.ampm ?? false)
     setCheckbox('i_ampm-label', data.clock?.ampmlabel ?? false)
-    setCheckbox('i_sbsuggestions', data.searchbar?.suggestions ?? true)
     setCheckbox('i_sbnewtab', data.searchbar?.newtab ?? false)
     setCheckbox('i_qtauthor', data.quotes?.author ?? false)
-
-    // this one's weird because it was a select made into a checkbox
-    setCheckbox('i_announce', data.announcements === 'off' ? false : true)
-    setCheckbox('i_supporters_notif', data.supporters?.enabled ?? true)
 
     colorInput('solid-background', data.backgrounds.color)
     colorInput('texture-color', data.backgrounds.texture.color ?? '#ffffff')
@@ -313,7 +288,6 @@ function initOptionsValues(data: Sync, local: Local): void {
     toggleSettingsDropdown('ampm_label', data.clock.ampm)
     toggleSettingsDropdown('ampm_position', data.clock.ampmlabel && data.clock.ampm)
     toggleSettingsDropdown('worldclocks_options', data.clock.worldclocks)
-    toggleSettingsDropdown('weather_provider', data.weather?.moreinfo === 'custom')
     toggleSettingsDropdown('searchbar_request', data.searchbar?.engine === 'custom')
 
     // the events for these are in toggleWidgetInSettings()
@@ -338,13 +312,9 @@ function initOptionsValues(data: Sync, local: Local): void {
     paramId('b_showbackgrounds').classList.toggle('on', data?.linkbackgrounds ?? true)
 
     // Time & main hide elems
-    const disableWeather = data.hide?.weatherdesc && data.hide?.weathericon
-    const descOnly = data.hide?.weatherdesc
-    const iconOnly = data.hide?.weathericon
     const dateOnly = data.hide?.clock
     const clockOnly = data.hide?.date
     let hideTime = 'all'
-    let hideWeather = 'all'
 
     if (dateOnly) {
         hideTime = 'date'
@@ -352,21 +322,7 @@ function initOptionsValues(data: Sync, local: Local): void {
         hideTime = 'clock'
     }
 
-    if (disableWeather) {
-        hideWeather = 'disabled'
-    } else if (descOnly) {
-        hideWeather = 'desc'
-    } else if (iconOnly) {
-        hideWeather = 'icon'
-    }
-
     setInput('i_timehide', hideTime)
-    setInput('i_weatherhide', hideWeather)
-
-    // Quotes option display
-    paramId('quotes_userlist')?.classList.toggle('shown', data.quotes?.type === 'user')
-    paramId('quotes_url')?.classList.toggle('shown', data.quotes?.type === 'url')
-
     const settingsForms = document.querySelectorAll<HTMLFormElement>('#settings form')
 
     for (const form of settingsForms) {
@@ -378,25 +334,6 @@ function initOptionsValues(data: Sync, local: Local): void {
             })
         }
     }
-
-    // Change Sync name based on browser
-    const browserSyncOption = document.querySelector<HTMLElement>("#i_synctype option[value='browser']")
-
-    if (browserSyncOption) {
-        if (PLATFORM === 'firefox') {
-            browserSyncOption.textContent = 'Firefox Sync'
-        } else if (PLATFORM === 'chrome' && BROWSER === 'edge') {
-            browserSyncOption.textContent = 'Edge Sync'
-        } else if (PLATFORM === 'chrome') {
-            browserSyncOption.textContent = 'Chrome Sync'
-        } else if (PLATFORM === 'safari') {
-            browserSyncOption.textContent = 'Safari'
-        } else {
-            browserSyncOption.textContent = tradThis('Automatic')
-        }
-    }
-
-    // supportersNotifications(data?.supporters);
 
     // required for the range input's track color separation to work in webkit browsers
     // yes, it blows.
@@ -529,20 +466,6 @@ function initOptionsEvents(): void {
         backgroundUpdate({ color: this.value })
     })
 
-    paramId('i_background-provider').addEventListener('input', function (): void {
-        backgroundUpdate({ provider: this.value })
-    })
-
-    paramId('f_background-user-coll').addEventListener('submit', function (this, event: SubmitEvent): void {
-        backgroundUpdate({ query: event })
-        event.preventDefault()
-    })
-
-    paramId('f_background-user-search').addEventListener('submit', function (this, event: SubmitEvent): void {
-        backgroundUpdate({ query: event })
-        event.preventDefault()
-    })
-
     paramId('i_freq').addEventListener('change', function (this: HTMLInputElement): void {
         backgroundUpdate({ freq: this.value })
     })
@@ -553,10 +476,6 @@ function initOptionsEvents(): void {
 
     paramId('i_background-upload').addEventListener('change', function (this: HTMLInputElement): void {
         backgroundUpdate({ files: this.files })
-    })
-
-    onclickdown(paramId('b_background-urls'), () => {
-        backgroundUpdate({ urlsapply: true })
     })
 
     onclickdown(paramId('i_background-mute-videos'), (_, target) => {
@@ -687,55 +606,10 @@ function initOptionsEvents(): void {
         hideElements({ clock: this.value === 'clock', date: this.value === 'date' }, { isEvent: true })
     })
 
-    // Weather
+    // Greetings
 
     onclickdown(paramId('i_main'), (_, target) => {
         moveElements(undefined, { widget: ['main', target.checked] })
-    })
-
-    paramId('i_geol').addEventListener('change', function (this: HTMLInputElement): void {
-        weather(undefined, { geol: this?.value })
-    })
-
-    paramId('i_city').addEventListener('input', function (this: HTMLInputElement, event: Event): void {
-        weather(undefined, { suggestions: event })
-    })
-
-    paramId('f_location').addEventListener('submit', function (this, event: SubmitEvent): void {
-        weather(undefined, { city: true })
-        event.preventDefault()
-    })
-
-    paramId('i_units').addEventListener('change', function (this: HTMLInputElement): void {
-        weather(undefined, { units: this.value })
-    })
-
-    paramId('i_forecast').addEventListener('change', function (this: HTMLInputElement): void {
-        weather(undefined, { forecast: this.value })
-    })
-
-    paramId('i_temp').addEventListener('change', function (this: HTMLInputElement): void {
-        weather(undefined, { temp: this.value })
-    })
-
-    paramId('i_moreinfo').addEventListener('change', function (this: HTMLInputElement): void {
-        weather(undefined, { moreinfo: this.value })
-    })
-
-    paramId('i_provider').addEventListener('change', function (this: HTMLInputElement): void {
-        weather(undefined, { provider: this.value })
-        this.blur()
-    })
-
-    paramId('i_weatherhide').addEventListener('change', function (this: HTMLInputElement): void {
-        const weatherdesc = this.value === 'disabled' || this.value === 'desc'
-        const weathericon = this.value === 'disabled' || this.value === 'icon'
-        hideElements({ weatherdesc, weathericon }, { isEvent: true })
-        weather(undefined, { unhide: true })
-    })
-
-    onclickdown(paramId('i_show_unit'), (_, target) => {
-        weather(undefined, { show_unit: target.checked })
     })
 
     onclickdown(paramId('i_greethide'), (_, target) => {
@@ -841,10 +715,6 @@ function initOptionsEvents(): void {
         searchbar(undefined, { newtab: target.checked })
     })
 
-    onclickdown(paramId('i_sbsuggestions'), (_, target) => {
-        searchbar(undefined, { suggestions: target.checked })
-    })
-
     paramId('i_sbplaceholder').addEventListener('keyup', function (): void {
         searchbar(undefined, { placeholder: this.value })
     })
@@ -863,10 +733,6 @@ function initOptionsEvents(): void {
         quotes(undefined, { frequency: this.value })
     })
 
-    paramId('i_qttype').addEventListener('change', function (): void {
-        quotes(undefined, { type: this.value })
-    })
-
     onclickdown(paramId('i_qtrefresh'), (event, target) => {
         inputThrottle(target)
         turnRefreshButton(event, true)
@@ -879,12 +745,6 @@ function initOptionsEvents(): void {
 
     paramId('i_qtlist').addEventListener('change', function (): void {
         quotes(undefined, { userlist: this.value })
-    })
-
-    paramId('f_qturl').addEventListener('submit', function (this, event: SubmitEvent): void {
-        event.preventDefault()
-
-        quotes(undefined, { url: paramId('i_qturl').value })
     })
 
     // Pomodoro
@@ -930,10 +790,6 @@ function initOptionsEvents(): void {
     })
 
     // Custom fonts
-
-    paramId('i_customfont').addEventListener('pointerenter', () => {
-        customFont(undefined, { autocomplete: true })
-    })
 
     paramId('f_customfont').addEventListener('submit', (event) => {
         customFont(undefined, { family: paramId('i_customfont').value })
@@ -988,49 +844,6 @@ function initOptionsEvents(): void {
     paramId('i_pagewidth').addEventListener('mousedown', () => moveElements(undefined, { overlay: true }))
     paramId('i_pagewidth').addEventListener('touchend', () => moveElements(undefined, { overlay: false }))
     paramId('i_pagewidth').addEventListener('mouseup', () => moveElements(undefined, { overlay: false }))
-
-    // Updates
-
-    paramId('i_announce').addEventListener('change', function (this): void {
-        interfacePopup(undefined, { announcements: this.checked })
-    })
-
-    onclickdown(paramId('i_supporters_notif'), (_, target) => {
-        supportersNotifications(undefined, { enabled: target.checked })
-    })
-
-    // Sync
-
-    paramId('i_synctype').addEventListener('change', function (this): void {
-        synchronization(undefined, { type: this.value })
-    })
-
-    paramId('f_gistsync').addEventListener('submit', function (this, event): void {
-        event.preventDefault()
-        synchronization(undefined, { gistToken: paramId('i_gistsync').value })
-    })
-
-    paramId('f_urlsync').addEventListener('submit', function (this, event): void {
-        event.preventDefault()
-        synchronization(undefined, { url: paramId('i_urlsync').value })
-    })
-
-    onclickdown(paramId('b_storage-persist'), async () => {
-        const persists = await navigator.storage.persist()
-        synchronization(undefined, { firefoxPersist: persists })
-    })
-
-    onclickdown(paramId('b_gistup'), () => {
-        synchronization(undefined, { up: true })
-    })
-
-    onclickdown(paramId('b_gistdown'), () => {
-        synchronization(undefined, { down: true })
-    })
-
-    onclickdown(paramId('b_urldown'), () => {
-        synchronization(undefined, { down: true })
-    })
 
     // Settings management
 
@@ -1230,30 +1043,21 @@ async function switchLangs(nextLang: Langs): Promise<void> {
     await toggleTraduction(nextLang)
 
     storage.sync.set({ lang: nextLang })
-    storage.local.remove('quotesCache')
 
     document.documentElement.setAttribute('lang', nextLang)
 
     const data = await storage.sync.get()
-    const local = await storage.local.get(['quotesCache', 'userQuoteSelection', 'lastWeather'])
-
-    if (local?.lastWeather) {
-        local.lastWeather.timestamp = 0
-        local.lastWeather.forecasted_timestamp = 0
-    }
+    const local = await storage.local.get(['userQuoteSelection'])
 
     data.lang = nextLang
     clock(data)
     changeGroupTitle({ old: '', new: '' }, data)
-    weather({ sync: data, lastWeather: local.lastWeather })
     quotes({ sync: data, local })
     tabTitle(data.tabtitle)
     notes(data.notes)
-    customFont(undefined, { lang: true })
     settingsFooter()
     translatePlaceholders()
     translateAriaLabels()
-    supportersNotifications(undefined, { translate: true })
     setModeGlider()
 }
 
@@ -1280,7 +1084,7 @@ function settingsFooter(): void {
 
     if (version) {
         version.textContent = SYNC_DEFAULT.about.version
-        version.href = `https://github.com/victrme/Bonjourr/releases/${SYNC_DEFAULT.about.version}`
+        version.href = 'https://github.com/ShayestehHS/Bonjourr-Offline/releases'
     }
 }
 
@@ -1493,17 +1297,6 @@ async function importSettings(imported: Partial<Sync>): Promise<void> {
     try {
         let data = await storage.sync.get()
 
-        // #308 - verify font subset before importing
-        if (imported?.font?.system === false) {
-            const family = imported?.font?.family
-            const lang = imported?.lang
-            const correctSubset = await fontIsAvailableInSubset(lang, family)
-
-            if (correctSubset === false) {
-                imported.font.family = ''
-            }
-        }
-
         if (imported?.searchbar?.on) {
             getPermissions('search')
         }
@@ -1512,14 +1305,6 @@ async function importSettings(imported: Partial<Sync>): Promise<void> {
 
         storage.sync.clear()
         storage.sync.set(data)
-
-        if (imported?.backgrounds?.type === 'urls') {
-            const urls = parseUrlList(imported.backgrounds.urls ?? '')
-
-            if (urls.length > 0) {
-                storage.local.set({ backgroundUrls: buildBackgroundUrls(urls) })
-            }
-        }
 
         fadeOut()
     } catch (_) {

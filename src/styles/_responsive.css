@@ -200,7 +200,6 @@ input {
         position: fixed;
     }
 
-    #sb-suggestions,
     #searchbar {
         font-size: 1.7em;
         box-sizing: border-box;

@@ -346,16 +346,14 @@ function handleContextMenuEvents(): void {
     // for backgrounds buttons, see handleBackgroundActions()
 }
 
-export function handleBackgroundActions(backgrounds: Backgrounds): void {
+export function handleBackgroundActions(backgrounds: Backgrounds, type: 'files' | 'color'): void {
     const muteButton = document.getElementById('b_interface-background-mute')
-    const type = backgrounds.type
     const freq = backgrounds.frequency
 
     document.getElementById('background-actions')?.setAttribute('data-type', type)
     document.getElementById('b_interface-background-pause')?.classList.toggle('paused', freq === 'pause')
-    document.getElementById('b_interface-background-download')?.toggleAttribute('disabled', type !== 'images')
 
-    const shouldShowMute = type === 'files' || type === 'videos'
+    const shouldShowMute = type === 'files'
     muteButton?.toggleAttribute('disabled', !shouldShowMute)
 
     if (shouldShowMute) {
@@ -370,10 +368,6 @@ export function initBackgroundActionsEvents(): void {
 
     onclickdown(document.getElementById('b_interface-background-refresh'), (event) => {
         backgroundUpdate({ refresh: event })
-    })
-
-    onclickdown(document.getElementById('b_interface-background-download'), () => {
-        downloadImage()
     })
 
     onclickdown(document.getElementById('b_interface-background-mute'), () => {
@@ -413,43 +407,5 @@ async function toggleBackgroundPause(): Promise<void> {
     } else {
         localStorage.lastBackgroundFreq = sync.backgrounds.frequency
         backgroundUpdate({ freq: 'pause' })
-    }
-}
-
-async function downloadImage(): Promise<void> {
-    const dombutton = document.querySelector<HTMLButtonElement>('#b_interface-background-download')
-    const domsave = document.querySelector<HTMLAnchorElement>('#download-background')
-
-    if (!domsave) {
-        console.warn('?')
-        return
-    }
-
-    dombutton?.classList.replace('idle', 'loading')
-
-    try {
-        const baseUrl = 'https://services.bonjourr.fr/unsplash'
-        const downloadUrl = new URL(domsave.dataset.downloadUrl ?? '')
-        const apiDownloadUrl = baseUrl + downloadUrl.pathname + downloadUrl.search
-        const downloadResponse = await fetch(apiDownloadUrl)
-
-        if (!downloadResponse) {
-            return
-        }
-
-        const data: { url: string } = await downloadResponse.json()
-        const imageResponse = await fetch(data.url)
-
-        if (!imageResponse.ok) {
-            return
-        }
-
-        const blob = await imageResponse.blob()
-
-        domsave.href = URL.createObjectURL(blob)
-        domsave.download = downloadUrl.pathname.split('/')[2]
-        domsave.click()
-    } finally {
-        dombutton?.classList.replace('loading', 'idle')
     }
 }

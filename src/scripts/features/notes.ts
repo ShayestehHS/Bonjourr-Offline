@@ -1,10 +1,9 @@
 import { hexColorFromSplitRange } from '../shared/dom.ts'
-import { getLang, tradThis } from '../utils/translations.ts'
+import { tradThis } from '../utils/translations.ts'
 import { opacityFromHex } from '../shared/generic.ts'
 import { onSettingsLoad } from '../utils/onsettingsload.ts'
 import { eventDebounce } from '../utils/debounce.ts'
 import PocketEditor from 'pocket-editor'
-import { langList } from '../langs.ts'
 import { storage } from '../storage.ts'
 
 import type { Notes } from '../../types/sync.ts'
@@ -100,15 +99,7 @@ function handleBackground(hex = '#fff2'): void {
 }
 
 function translateNotesText(): string {
-    let lang = getLang()
-
-    if (!(lang && lang in langList)) {
-        lang = 'en'
-    }
-
     const line1 = tradThis('Edit this note')
     const line2 = tradThis('With markdown titles, lists, and checkboxes')
-    const line3 = tradThis('Learn more on <url>')
-
-    return `## ${line1}!\n\n[ ] ${line2}\n\n[ ] ${line3.replace('<url>', 'https://bonjourr.fr/docs/overview#notes')}`
+    return `## ${line1}!\n\n[ ] ${line2}`
 }

@@ -6,7 +6,7 @@ import { folderClick } from './folders.ts'
 import { startDrag } from './drag.ts'
 import {
     createTitle,
-    getDefaultIcon,
+    DEFAULT_LINK_ICON,
     getLiFromEvent,
     getLinksInFolder,
     getLinksInGroup,
@@ -85,7 +85,6 @@ type LinksUpdate = {
     moveOutFolder?: { ids: string[]; group: string }
     deleteGroup?: string
     deleteLinks?: string[]
-    refreshIcons?: string[]
     groupTitle?: { old: string; new: string }
     styles?: { style?: string; titles?: boolean; backgrounds?: boolean }
 }
@@ -105,7 +104,6 @@ type LinksInit = {
 }
 
 const domlinkblocks = document.getElementById('linkblocks') as HTMLDivElement
-let initIconList: [HTMLImageElement, string][] = []
 let selectallTimer: ReturnType<typeof setTimeout>
 
 export async function quickLinks(init?: LinksInit, event?: LinksUpdate): Promise<void> {
@@ -145,6 +143,7 @@ export function initblocks(sync: Sync, local?: Local): true {
     const allLinks = Object.values(sync).filter((val) => isLink(val)) as Link[]
     const { pinned, synced, selected } = sync.linkgroups
     const activeGroups: LinkGroups = []
+    const fileIcons: [HTMLImageElement, string][] = []
 
     for (const group of [...pinned, selected]) {
         const div = document.querySelector<HTMLDivElement>(`.link-group[data-group="${group}"]`)
@@ -206,8 +205,8 @@ export function initblocks(sync: Sync, local?: Local): true {
             }
 
             li = isElem(link)
-                ? createElem(link, sync.linknewtab, sync.linkstyle)
-                : createFolder(link, linksInFolders, sync.linkstyle)
+                ? createElem(link, sync.linknewtab, sync.linkstyle, fileIcons)
+                : createFolder(link, linksInFolders, sync.linkstyle, fileIcons)
 
             fragment.appendChild(li)
 
@@ -243,12 +242,18 @@ export function initblocks(sync: Sync, local?: Local): true {
         }
     }
 
-    if (local) {
-        createIcons(local)
-    } else {
-        storage.local.get().then((local) => {
-            createIcons(local)
-        })
+    if (fileIcons.length > 0) {
+        const applyFiles = (local: Local) => {
+            for (const [img, id] of fileIcons) {
+                setIcon(img, local[`x-icon-${id}`])
+            }
+        }
+
+        if (local) {
+            applyFiles(local)
+        } else {
+            storage.local.get().then(applyFiles)
+        }
     }
 
     setRadius(sync.linkiconradius)
@@ -258,7 +263,12 @@ export function initblocks(sync: Sync, local?: Local): true {
     return true
 }
 
-function createFolder(link: LinkFolder, folderChildren: Link[], style: Sync['linkstyle']): HTMLLIElement {
+function createFolder(
+    link: LinkFolder,
+    folderChildren: Link[],
+    style: Sync['linkstyle'],
+    fileIcons: [HTMLImageElement, string][],
+): HTMLLIElement {
     const li = getHTMLTemplate<HTMLLIElement>('link-folder-template', 'li')
     const imgs = li.querySelectorAll('img')
     const span = li.querySelector('span')
@@ -282,14 +292,19 @@ function createFolder(link: LinkFolder, folderChildren: Link[], style: Sync['lin
         const isIconShown = img && isElem(elem) && style !== 'text'
 
         if (isIconShown) {
-            initIconList.push([img, getIconFromLinkElem(elem)])
+            initIcon(img, elem, fileIcons)
         }
     }
 
     return li
 }
 
-function createElem(link: LinkElem, openInNewtab: boolean, style: Sync['linkstyle']): HTMLLIElement {
+function createElem(
+    link: LinkElem,
+    openInNewtab: boolean,
+    style: Sync['linkstyle'],
+    fileIcons: [HTMLImageElement, string][],
+): HTMLLIElement {
     const li = getHTMLTemplate<HTMLLIElement>('link-elem-template', 'li')
     const span = li.querySelector('span.link-elem-title')
     const anchor = li.querySelector('a')
@@ -304,7 +319,7 @@ function createElem(link: LinkElem, openInNewtab: boolean, style: Sync['linkstyl
     span.textContent = createTitle(link)
 
     if (style !== 'text') {
-        initIconList.push([img, getIconFromLinkElem(link)])
+        initIcon(img, link, fileIcons)
     }
 
     if (openInNewtab) {
@@ -314,50 +329,18 @@ function createElem(link: LinkElem, openInNewtab: boolean, style: Sync['linkstyl
     return li
 }
 
-function createIcons(local: Local): void {
-    for (const [img, url] of initIconList) {
-        if (url.startsWith('link')) {
-            img.src = local[`x-icon-${url}`] ?? ''
-        } else {
-            img.src = url
-        }
+function initIcon(img: HTMLImageElement, link: LinkElem, fileIcons: [HTMLImageElement, string][]): void {
+    if (link.icon?.type === 'file') {
+        fileIcons.push([img, link._id])
+    } else {
+        setIcon(img)
     }
+}
 
-    setTimeout(() => {
-        // naturalWidth is needed here because complete doesn't tell the whole story
-        // it only says if it's finished loading or not, even an error code will say "complete"
-        const incomplete = initIconList.filter(
-            ([img]) => !img.complete || img.naturalWidth === 0,
-        )
-
-        // if images still haven't loaded after 400ms
-        for (const [img, url] of incomplete) {
-            img.src = 'src/assets/interface/loading.svg'
-
-            const newimg = document.createElement('img')
-
-            newimg.addEventListener('load', () => {
-                img.src = url
-            })
-
-            // if obvious error (dead link...), shows fallback
-            newimg.addEventListener('error', () => {
-                img.src = 'https://services.bonjourr.fr/favicon/blob/error'
-            })
-
-            newimg.src = url
-
-            // If image still isn't responding after 5s, gives up
-            setTimeout(() => {
-                if (!newimg.complete && newimg.naturalWidth === 0) {
-                    console.error('Icon link took too long to load: ' + url)
-                    img.src = 'https://services.bonjourr.fr/favicon/blob/error'
-                }
-            }, 5000)
-        }
-
-        initIconList = []
-    }, 400)
+function setIcon(img: HTMLImageElement, source?: string): void {
+    const localImage = source !== undefined && source.startsWith('data:image/')
+    img.onerror = localImage ? () => setIcon(img) : null
+    img.src = localImage ? source : DEFAULT_LINK_ICON
 }
 
 function initRows(row: number, style: string): void {
@@ -469,9 +452,6 @@ export async function linksUpdate(update: LinksUpdate): Promise<void> {
     }
     if (update.newtab !== undefined) {
         data = setOpenInNewTab(update.newtab, data)
-    }
-    if (update.refreshIcons) {
-        data = refreshIcons(update.refreshIcons, data)
     }
     if (update.styles) {
         setLinkStyle(update.styles)
@@ -587,55 +567,21 @@ function updateLink({ id, title, icon, url, file }: UpdateLink, data: Sync): Syn
     }
 
     if (isElem(link)) {
-        if (icondom && icon) {
-            const img = document.createElement('img')
-            const currentSrc = icondom.src
-            let url = getDefaultIcon(link.url)
-
-            icondom.src = 'src/assets/interface/loading.svg'
-
-            img.onload = () => {
-                icondom.src = img.src
-            }
-
-            if (icon.type === 'auto') {
-                icon.value = undefined
-                img.src = url
-            }
-
-            if (icon.type === 'url') {
-                if (icon.value && stringMaxSize(icon.value, 7500)) {
-                    url = icon.value
-                    img.src = url
-                } else {
-                    console.error(`There was a problem with this icon URL: ${icon.value}`)
-                }
-            }
-
-            if (icon.type === 'file') {
-                const currentIcon = link.icon
-                const noNewOrCurrentFile = !file && !currentIcon?.value
-                const noNewButHasCurrentFile = !file && (currentIcon?.type === 'file') && !!currentIcon?.value
-
-                if (noNewOrCurrentFile) {
-                    throw new Error('Chose file but no file uploaded')
-                }
-
-                if (noNewButHasCurrentFile) {
-                    icon = currentIcon
-                    img.src = currentSrc
-                }
-
-                if (file) {
-                    url = id
-
-                    storeIconFile(id, file).then((uri) => {
-                        img.src = uri
-                    })
-                }
-            }
-
+        if (icon?.type === 'file' && file) {
             link.icon = icon
+            storeIconFile(id, file).then((uri) => {
+                if (icondom) {
+                    setIcon(icondom, uri)
+                }
+            })
+        } else if (icon?.type === 'auto' || (icon?.type === 'file' && link.icon?.type !== 'file')) {
+            if (link.icon?.type === 'file') {
+                storage.local.remove(`x-icon-${id}`)
+            }
+            link.icon = { type: 'auto' }
+            if (icondom) {
+                setIcon(icondom)
+            }
         }
 
         if (titledom && urldom && url !== undefined) {
@@ -754,29 +700,6 @@ function moveToGroup({ ids, target }: MoveToGroup, data: Sync): Sync {
 
     initblocks(correctdata)
     return correctdata
-}
-
-function refreshIcons(ids: string[], data: Sync): Sync {
-    for (const id of ids) {
-        const link = data[id] as LinkElem
-
-        if (link._id) {
-            const unixDate = Date.now().toString()
-
-            if (!link.icon || link.icon.type === 'auto') {
-                link.icon = link.icon ?? { type: 'auto', value: '' } // when link was just added, it doesn't have the icon property, so creates it
-                link.icon.value = getDefaultIcon(link.url) + `?r=${unixDate}`
-            } else if (link.icon.type === 'url') {
-                link.icon.value = `${link.icon.value}?r=${unixDate}`
-            }
-
-            data[id] = link
-        }
-    }
-
-    initblocks(data)
-
-    return data
 }
 
 function setOpenInNewTab(newtab: boolean, data: Sync): Sync {
@@ -899,23 +822,6 @@ function correctLinksOrder(data: Sync): Sync {
     }
 
     return data
-}
-
-function getIconFromLinkElem(link: LinkElem): string {
-    if (!link.icon?.value) {
-        try {
-            const { origin, pathname } = new URL(link.url)
-            return getDefaultIcon(origin + pathname)
-        } catch (_) {
-            return getDefaultIcon(link.url)
-        }
-    }
-
-    if (link.icon.type === 'file') {
-        return link._id
-    }
-
-    return link.icon.value
 }
 
 function isLinkStyle(s: string): s is Sync['linkstyle'] {

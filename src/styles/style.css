@@ -8,10 +8,8 @@
 @import './interface/global.css';
 @import './interface/background.css';
 @import './interface/showsettings.css';
-@import './interface/credits.css';
 @import './interface/error.css';
 @import './interface/opera.css';
-@import './interface/popup.css';
 
 /*
  * "Global" is the settings menu itself and its classes
@@ -48,7 +46,6 @@
 @import './features/contextmenu.css';
 @import './features/bookmarks.css';
 @import './features/csseditor.css';
-@import './features/supporters.css';
 
 /* <!> Responsive must be imported last */
 @import './_responsive.css';

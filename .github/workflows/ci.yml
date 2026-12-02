@@ -1,21 +1,108 @@
-name: ci
+name: Chrome CI
+
 on:
+    pull_request:
     push:
         branches:
-            - "*"
-        paths:
-            - "src/**"
-            - "tests/**"
-            - "_locales/**"
+            - offline
+        tags:
+            - 'v*-offline.*'
+
+permissions:
+    contents: read
+
+defaults:
+    run:
+        shell: bash
 
 jobs:
     checks:
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-22.04
+        outputs:
+            commit: ${{ steps.package.outputs.commit }}
         steps:
-            - uses: actions/checkout@v4
-            - uses: denoland/setup-deno@v2
-            - run: |
-                deno lint
-                deno task types
-                deno task test
-                deno task build
+            - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+              with:
+                  persist-credentials: false
+            - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+              with:
+                  deno-version: v2.8.1
+            - name: Check and build Chrome
+              run: |
+                  deno install --frozen
+                  deno lint
+                  deno task types
+                  deno task test
+                  deno task build chrome
+                  cp LICENSE.md release/chrome/
+            - name: Smoke-test the Chrome extension
+              timeout-minutes: 2
+              run: |
+                  # Unlike regular Chrome, Chrome for Testing supports --load-extension.
+                  metadata=https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json
+                  url=$(curl -fsSL "$metadata" | jq -er '.channels.Stable.downloads.chrome[] | select(.platform == "linux64") | .url')
+                  curl -fsSL "$url" -o "$RUNNER_TEMP/chrome-linux64.zip"
+                  unzip -q "$RUNNER_TEMP/chrome-linux64.zip" -d "$RUNNER_TEMP"
+                  chrome="$RUNNER_TEMP/chrome-linux64/chrome"
+                  deno run --allow-read --allow-write --allow-run="$chrome" --allow-net=127.0.0.1 tests/chrome-smoke.ts "$chrome"
+            - name: Package verified release
+              id: package
+              if: github.event_name == 'push' && github.ref_type == 'tag'
+              run: |
+                  tag=$GITHUB_REF_NAME
+                  [[ $tag =~ ^v[A-Za-z0-9._-]*-offline\.[A-Za-z0-9._-]+$ ]]
+                  commit=$(git rev-parse HEAD)
+                  test "$commit" = "$(git rev-parse "${GITHUB_SHA}^{commit}")"
+                  echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+                  out="$RUNNER_TEMP/release-assets"
+                  mkdir "$out"
+                  zip_file="bonjourr-offline-$tag-chrome.zip"
+                  source_file="bonjourr-offline-$tag-source.tar.gz"
+                  (cd release/chrome && zip -qr "$out/$zip_file" .)
+                  prefix="bonjourr-offline-$tag"
+                  git archive --format=tar.gz --prefix="$prefix/" "$commit" > "$out/$source_file"
+                  tar -tzf "$out/$source_file" "$prefix/LICENSE.md" "$prefix/deno.json" \
+                      "$prefix/deno.lock" "$prefix/tasks/build.ts" "$prefix/src/index.html"
+                  (cd "$out" && sha256sum "$zip_file" "$source_file" > SHA256SUMS)
+            - name: Upload verified release assets
+              if: github.event_name == 'push' && github.ref_type == 'tag'
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+              with:
+                  name: verified-release
+                  path: ${{ runner.temp }}/release-assets/
+                  if-no-files-found: error
+
+    publish:
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        needs: checks
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+              with:
+                  name: verified-release
+                  path: ${{ runner.temp }}/release-assets/
+            - name: Publish verified release
+              working-directory: ${{ runner.temp }}/release-assets
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  VERIFIED_COMMIT: ${{ needs.checks.outputs.commit }}
+              run: |
+                  tag=$GITHUB_REF_NAME
+                  sha256sum --strict -c SHA256SUMS
+
+                  ref=$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq '.object | "\(.type) \(.sha)"')
+                  read -r type commit <<< "$ref"
+                  while [[ $type == tag ]]; do
+                      ref=$(gh api "repos/$GH_REPO/git/tags/$commit" --jq '.object | "\(.type) \(.sha)"')
+                      read -r type commit <<< "$ref"
+                  done
+                  test "$type" = commit && test "$commit" = "$VERIFIED_COMMIT" || exit 1
+
+                  gh release create "$tag" --verify-tag --draft --title "Bonjourr Offline $tag" \
+                      --notes "Chrome extension and GPL-licensed source from commit \`$commit\`." \
+                      "bonjourr-offline-$tag-chrome.zip" "bonjourr-offline-$tag-source.tar.gz" SHA256SUMS
+                  gh release edit "$tag" --draft=false

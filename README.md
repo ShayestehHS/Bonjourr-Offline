@@ -1,96 +1,46 @@
-<h1 align="center">
-  <a href="https://bonjourr.fr">
-    <img src="https://raw.githubusercontent.com/victrme/Bonjourr/master/src/assets/bonjourr.png" width="50%" alt="Bonjourr's website">
-  </a>
-</h1>
+# Bonjourr Offline
 
-Bonjourr is a home page for your Internet browser inspired by the looks of iOS.<br>
-While it aims to look and feel minimal, it still brings you lots of options to customise it to your liking. Here's some features:
+Bonjourr Offline is a Chrome new-tab extension forked from [Bonjourr](https://github.com/victrme/Bonjourr) 22.3.0. The new tab and its settings work without third-party network requests. Settings stay in Chrome's local extension storage. Opening a link or submitting a search still takes you to the chosen site.
 
-- 🍏 iOS design language
-- 🏞 Dynamic 4K backgrounds that change according to the mood of the day
-- ⚡️ Fast & lightweight!
-- 🔎 Search bar (compatible with all search engines)
-- 🕰 Analog clock with multiple clock faces
-- 🌤 Weather
-- 🔗 Quick Links
-- ⏱️ Pomodoro
-- 👋 Greets you by your name
-- 🌘 Dark mode
-- 🥖 Emoji as favicon
-- 🧑‍💻 Custom CSS styling
-- 📝 Custom fonts
-- 🔒 Privacy focused & no generative AI
-- 🌎 Multilanguage
+## Install in Chrome
 
-<br>
+1. Download the Chrome ZIP from [GitHub Releases](https://github.com/ShayestehHS/Bonjourr-Offline/releases) and extract it.
+2. Open `chrome://extensions` and enable **Developer mode**.
+3. Choose **Load unpacked** and select the extracted folder containing `manifest.json`.
 
-## 🚀 Install Bonjourr!
+## Build and test
 
-[<img src="https://labels.tahoe.be/chrome_download_dark.svg" height="53" alt="Download Bonjourr for Chrome">](https://chrome.google.com/webstore/detail/bonjourr-%C2%B7-minimalist-lig/dlnejlppicbjfcfcedcflplfjajinajd)
-[<img src="https://labels.tahoe.be/firefox_download_dark.svg" height="53" alt="Download Bonjourr for Firefox">](https://addons.mozilla.org/firefox/addon/bonjourr-startpage/)
-[<img src="https://labels.tahoe.be/edge_download_dark.svg" height="53" alt="Download Bonjourr for Edge">](https://microsoftedge.microsoft.com/addons/detail/bonjourr-%C2%B7-minimalist-l/dehmmlejmefjphdeoagelkpaoolicmid)
-[<img src="https://labels.tahoe.be/safari_download_dark.svg" height="53" alt="Download Bonjourr for Safari">]([https://apps.apple.com/fr/app/bonjourr-startpage/id1615431236](https://bonjourr.fr/docs/#safari))
+Use [Deno](https://docs.deno.com/runtime/) 2.8.1, the version used in CI. The build downloads dependencies if they are not already cached; Chrome does not need them at runtime.
 
-You can also [try it online 🌎](https://online.bonjourr.fr) before installing.
+```sh
+deno install --frozen
+deno lint
+deno task types
+deno task test
+deno task build chrome
+```
 
-<br>
+For a local install, load `release/chrome` as the unpacked extension. To run the CI smoke test locally on Linux, pass the path to a [Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/) or Chromium executable:
 
-## 👋 Get in touch
+```sh
+chrome=/path/to/chrome
+deno run --allow-read --allow-write --allow-run="$chrome" --allow-net=127.0.0.1 tests/chrome-smoke.ts "$chrome"
+```
 
-Follow us [on Bluesky](https://bsky.app/profile/bonjourr.fr) or check out [our Discord server](https://discord.com/invite/CCAR9J4qVg) where we discuss ideas, features and bug reports. You can also [send us an email](mailto:bonjourr.app@protonmail.com) :)
+## Release
 
-<br>
+CI checks pull requests and pushes to `offline`. Push an annotated tag matching `v*-offline.*` to run the same checks and publish a Chrome release:
 
-## ✍️ Contribute
+```sh
+git tag -a v22.3.0-offline.1 -m "Bonjourr Offline v22.3.0-offline.1"
+git push origin v22.3.0-offline.1
+```
 
-Here's a list of things you can do to help us out:
+Each release includes a Chrome ZIP, a source tarball from the exact commit CI built, and `SHA256SUMS`. To check the downloads, run `sha256sum -c SHA256SUMS` in their directory.
 
-- Give us feedback (positive and negative!) on how you use Bonjourr
-- Suggest new features or improvements of the existing ones
-- Create new [CSS snippets](https://bonjourr.fr/docs/styles) or [custom profiles](https://bonjourr.fr/docs/profiles)
-- [Translate](https://bonjourr.fr/docs/contribute/#translate) to a new language, or complete an existing one
-- Contribute to [our website](https://github.com/morceaudebois/bonjourr.fr)
-- Add new quotes (especially non english/french) to [the API](https://github.com/victrme/i18n-quotes)
-- Suggest new [Unsplash photos](https://bonjourr.fr/docs/overview/#backgrounds)
+## Upstream attribution
 
-<br>
-
-## 🌟 Spread the word!
-
-If you just want to say thank you and support our work, here's some ideas:
-
-- Tweet what you like about Bonjourr! (tag us, on [Bluesky](https://bsky.app/profile/bonjourr.fr) or [Twitter](https://twitter.com/BonjourrTeam/))
-- Leave a review on [Chrome](https://chrome.google.com/webstore/detail/bonjourr-%C2%B7-minimalist-lig/dlnejlppicbjfcfcedcflplfjajinajd), [Firefox](https://addons.mozilla.org/firefox/addon/bonjourr-startpage/) or [Edge](https://microsoftedge.microsoft.com/addons/detail/bonjourr-%C2%B7-minimalist-l/dehmmlejmefjphdeoagelkpaoolicmid)
-- Add a GitHub Star to the repository ⭐️
-
-<br>
-
-## ☕ Donate
-
-If you feel like we've earned it and you want to support independant open source developpers, we'll gladly accept your donations! It motivates us to keep improving Bonjourr and makes it feel more real :)
-
-**As a token of our appreciation, donating will also get your name [featured in Bonjourr](https://bonjourr.fr/docs/overview/#supporters-notification) for the entire month after you donate!**
-
-<div>
-
-[Our Ko-Fi Page](https://ko-fi.com/bonjourr) •
-[or donate in crypto](https://commerce.coinbase.com/checkout/095cc203-130d-4e56-9716-3aa10a202d9b)
-
-</div>
-
-<br>
-
-## 🔧 Built with
-
-- No frameworks, plain Typescript & CSS
-- Only small dependencies, [more on npmgraph](https://npmgraph.js.org/?q=https://raw.githubusercontent.com/victrme/Bonjourr/master/package.json#color=outdated)
-- No vibe coding
-- Our tiny hands 🙌
-
-<br>
-
-## 👀 Authors
+Bonjourr was created by:
 
 - **Tahoe Beetschen** · [portfolio](https://tahoe.be) · [GitHub](https://github.com/morceaudebois)
 - **Victor Azevedo** · [portfolio](https://victr.me) · [GitHub](https://github.com/victrme)
@@ -135,86 +85,6 @@ If you feel like we've earned it and you want to support independant open source
 - **🇮🇳 Marathi translation** · AKDB · [GitHub](https://github.com/akdbtas)
 - **🇲🇹 Maltese translation** · Lucas Fenech Beaumont · [GitHub](https://github.com/lucasfenech18)
 
-## 👨‍💻 On pull requests
+## License
 
-Bonjourr is open to pull requests, but they do need to be in the spirit of the extension. If you'd like to add a feature, please [open an issue](https://github.com/victrme/Bonjourr/issues) before you start working on it so we can discuss of its implementation. Additionaly, please read our [technical documentation](https://github.com/victrme/Bonjourr/blob/master/docs/TECHNICAL.md).
-
-## 🏃‍♂️ Running Bonjourr
-
-### Self-host APIs
-
-If you wish to self-host the APIs used by Bonjourr, you can do so by following the steps in [Bonjourr APIs repository](https://github.com/victrme/bonjourr-apis).
-
-### Run locally
-
-- Install Deno runtime: https://docs.deno.com/runtime/
-- Optionally add Deno extension for [VSCode](https://marketplace.visualstudio.com/items?itemName=denoland.vscode-deno) or [Zed](https://zed.dev/docs/languages/deno)
-- Clone this repository
-- Install dependencies
-- Build Bonjourr
-
-```bash
-# In root directory
-deno install
-
-# These commands watch changes for each platform
-deno task chrome
-deno task edge
-deno task firefox
-deno task online
-
-# Or build all platforms at once
-deno task build
-```
-
-#### Chrome
-
-- Go to `chrome://extensions`
-- Enable Developer mode
-- Load unpacked and select `/release/chrome` folder
-
-#### Firefox
-
-- Go to `about:debugging#/runtime/this-firefox`
-- Select "Load temporary Add-on"
-- Select `manifest.json` in `/release/firefox` folder
-
-#### Edge
-
-- Go to `edge://extensions`
-- Enable Developer mode
-- Load unpacked and select `/release/edge` folder
-- Replace manifest with `/src/manifests/edge.json`
-- And rename `edge.json` to `manifest.json`
-
-#### Safari
-
-- The Safari extension is no longer supported. See [our Ko-fi post about it](https://ko-fi.com/post/On-why-we-wont-be-renewing-our-Apple-Developer-ac-W7W31WQTJ5).
-
-#### Online (web version)
-
-- A live server opens with `deno task online`
-- Go to http://0.0.0.0:8000/
-
-### Using Docker
-
-Prerequisites:
-
-- [Docker](https://docs.docker.com/get-started)
-
-#### Docker CLI
-
-```bash
-docker compose -f docker/compose.yaml up
-# or
-deno task app
-```
-
-Go to http://0.0.0.0:8000/
-
-#### Docker Desktop
-
-- Install [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- Search for `bonjourr/bonjourr` Hub image
-- Run a new container with `8000` as host port
-- Go to http://0.0.0.0:8000/
+Bonjourr Offline is distributed under the [GNU General Public License, version 3](LICENSE.md).

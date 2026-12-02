@@ -24,14 +24,7 @@ export function userActions(advanced: Advanced): void {
 function keyboardUserActions(advanced: Advanced, event: KeyboardEvent): void {
     const { altKey, ctrlKey, metaKey, code, type } = event
 
-    const domsuggestions = document.getElementById('sb-suggestions')
-
     if (code === 'Escape') {
-        if (domsuggestions?.classList.contains('shown')) {
-            domsuggestions?.classList.remove('shown')
-            return
-        }
-
         const open = isOpen()
         const keyup = event.type === 'keyup'
 
@@ -48,11 +41,7 @@ function keyboardUserActions(advanced: Advanced, event: KeyboardEvent): void {
             document.dispatchEvent(new Event('close-folder'))
         } //
         else if (advanced.escKey && keyup) {
-            // condition to avoid conflicts with esc key on supporters modal
-            // likely to be improved
-            if (document.documentElement.dataset.supportersModal === undefined) {
-                document.dispatchEvent(new CustomEvent('toggle-settings'))
-            }
+            document.dispatchEvent(new CustomEvent('toggle-settings'))
         }
 
         return

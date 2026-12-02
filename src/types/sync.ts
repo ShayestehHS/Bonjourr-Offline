@@ -1,4 +1,4 @@
-import type { BackgroundImage, BackgroundVideo, Frequency, Link, PomodoroMode, Widgets } from './shared.ts'
+import type { Frequency, Link, PomodoroMode, Widgets } from './shared.ts'
 
 export interface Sync {
     advanced: Advanced
@@ -19,7 +19,6 @@ export interface Sync {
     cssHeight?: number
     review: number
     announcements: 'major' | 'off'
-    supporters: Supporters
     reviewPopup?: number | string
     css: string
     lang: string
@@ -42,7 +41,6 @@ export interface Sync {
     clock: Clock
     analogstyle?: AnalogStyle
     worldclocks: WorldClock[]
-    weather: Weather
     searchbar: Searchbar
     quotes: Quotes
     pomodoro: Pomodoro
@@ -79,14 +77,7 @@ export interface Backgrounds {
     bright: number
     blur: number
     color: string
-    urls: string
-    images: string
-    videos: string
     mute: boolean
-    pausedUrl?: string
-    pausedImage?: BackgroundImage
-    pausedVideo?: BackgroundVideo
-    queries: Record<string, string>
     texture: {
         type:
             | 'none'
@@ -149,7 +140,6 @@ export interface Searchbar {
     engine: string
     request: string
     opacity?: number
-    suggestions: boolean
     placeholder: string
     background?: string
 }
@@ -178,10 +168,8 @@ export interface Quotes {
     on: boolean
     author: boolean
     last?: number
-    type: 'classic' | 'kaamelott' | 'inspirobot' | 'stoic' | 'hitokoto' | 'office' | 'user' | 'url'
     frequency: Frequency
     userlist?: string
-    url?: string
 }
 
 export interface Move {
@@ -201,23 +189,6 @@ export interface MoveLayout {
 export interface MoveAlign {
     box: string
     text: string
-}
-
-export interface Supporters {
-    enabled: boolean
-    closedMonth?: number
-}
-
-export interface Weather {
-    ccode?: string
-    city?: string
-    unit: 'metric' | 'imperial'
-    show_unit?: boolean
-    geolocation: 'precise' | 'approximate' | 'off'
-    forecast: 'auto' | 'always' | 'never'
-    temperature: 'actual' | 'feelslike' | 'both'
-    moreinfo: 'none' | 'msnw' | 'yhw' | 'windy' | 'accu' | 'custom'
-    provider?: string
 }
 
 export interface Pomodoro {

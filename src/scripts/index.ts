@@ -1,15 +1,11 @@
 import { altMode, darkmode, favicon, pageControl, tabTitle, textShadow } from './features/others.ts'
-import { supportersNotifications } from './features/supporters.ts'
-import { synchronization } from './features/synchronization/index.ts'
 import { backgroundsInit } from './features/backgrounds/index.ts'
-import { interfacePopup } from './features/popup.ts'
 import { moveElements } from './features/move/index.ts'
 import { hideElements } from './features/hide.ts'
 import { customFont } from './features/fonts.ts'
 import { quickLinks } from './features/links/index.ts'
 import { searchbar } from './features/searchbar.ts'
 import { customCss } from './features/css.ts'
-import { weather } from './features/weather/index.ts'
 import { quotes } from './features/quotes.ts'
 import { pomodoro } from './features/pomodoro.ts'
 import { notes } from './features/notes.ts'
@@ -21,8 +17,6 @@ import { setTranslationCache, traduction } from './utils/translations.ts'
 import { operaExtensionExplainer } from './startup/opera.ts'
 import { setPotatoComputerMode } from './startup/potato.ts'
 import { suntime, userDate } from './shared/time.ts'
-import { onlineAndMobile } from './startup/online.ts'
-import { serviceWorker } from './startup/serviceworker.ts'
 import { tabsTracking } from './startup/tabstracking.ts'
 import { settingsInit } from './settings.ts'
 import { userActions } from './events.ts'
@@ -33,8 +27,6 @@ import { BROWSER, CURRENT_VERSION, LOCAL_DEFAULT, PLATFORM, SYNC_DEFAULT, SYSTEM
 
 try {
     startup()
-    serviceWorker()
-    onlineAndMobile()
 } catch (_) {
     console.warn('Startup failed')
 }
@@ -71,8 +63,7 @@ async function startup(): Promise<void> {
     displayInterface(undefined, sync)
     traduction(null, sync.lang)
     userDate(sync.clock.timezone)
-    suntime(local.lastWeather?.sunrise, local.lastWeather?.sunset)
-    weather({ sync: sync, lastWeather: local.lastWeather })
+    suntime()
     customFont(sync.font)
     textShadow(sync.textShadow)
     favicon(sync.favicon)
@@ -88,7 +79,6 @@ async function startup(): Promise<void> {
     hideElements(sync.hide)
     backgroundsInit(sync, local, true)
     quickLinks({ sync, local })
-    synchronization(local)
     settingsInit(sync, local)
     pageControl({ width: sync.pagewidth, gap: sync.pagegap })
     operaExtensionExplainer(local.operaExplained)
@@ -108,15 +98,7 @@ async function startup(): Promise<void> {
     onInterfaceDisplay(() => {
         document.body.classList.remove('init')
 
-        supportersNotifications(sync)
         setPotatoComputerMode()
         userActions(sync.advanced)
-
-        interfacePopup({
-            announce: sync.announcements,
-            review: sync.review ?? 0,
-            new: CURRENT_VERSION,
-            old: oldVersion,
-        })
     })
 }

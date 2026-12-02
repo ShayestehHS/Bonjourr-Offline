@@ -66,12 +66,22 @@ export function filterData(from: 'update' | 'import', current: Sync, target?: Pa
     delete newcurrent.background_bright
     delete newcurrent.background_type
     delete newcurrent.usdate
-    //@ts-ignore -> Property '...' does not exist on type '...'
-    delete newcurrent?.weather?.location
-    //@ts-ignore -> Property '...' does not exist on type '...'
-    delete newcurrent?.weather?.lastState
-    //@ts-ignore -> Property '...' does not exist on type '...'
-    delete newcurrent?.weather?.lastCall
+    delete newcurrent.weather
+    delete newcurrent.supporters
+
+    if (newcurrent.quotes) {
+        const legacyQuotes = newcurrent.quotes as Sync['quotes'] & { type?: string; url?: string }
+        delete legacyQuotes.type
+        delete legacyQuotes.url
+    }
+
+    if (newcurrent.backgrounds) {
+        const backgrounds = newcurrent.backgrounds as Sync['backgrounds'] & Record<string, unknown>
+
+        for (const key of ['urls', 'images', 'videos', 'queries', 'pausedImage', 'pausedVideo', 'pausedUrl']) {
+            delete backgrounds[key]
+        }
+    }
 
     return newcurrent
 }

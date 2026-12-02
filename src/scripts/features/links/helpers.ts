@@ -1,17 +1,10 @@
 import { stringMaxSize } from '../../shared/generic.ts'
-import { API_DOMAIN } from '../../defaults.ts'
 import { tradThis } from '../../utils/translations.ts'
 
 import type { Link, LinkElem, LinkIconType } from '../../../types/shared.ts'
 import type { Sync } from '../../../types/sync.ts'
 
-export function getDefaultIcon(url: string, refresh?: number): string {
-    if (refresh) {
-        return `${API_DOMAIN}/favicon/blob/${url}?r=${refresh}`
-    }
-
-    return `${API_DOMAIN}/favicon/blob/${url}`
-}
+export const DEFAULT_LINK_ICON = 'src/assets/labels/globe-alt.svg'
 
 export function getSelectedIds(): string[] {
     const selected = document.querySelectorAll<HTMLLIElement>('li.selected')
@@ -107,7 +100,7 @@ export function isElem(link: unknown): link is LinkElem {
 }
 
 export function isLinkIconType(type: string): type is LinkIconType {
-    return ['auto', 'library', 'file', 'url'].includes(type)
+    return type === 'auto' || type === 'file'
 }
 
 // to figure out if a string is a valid number

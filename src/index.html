@@ -18,9 +18,6 @@
         <!-- webext-storage -->
 
         <link rel="stylesheet" href="src/styles/style.css" />
-        <style type="text/css" id="styles"></style>
-        <style type="text/css" id="fontface"></style>
-
         <script src="src/scripts/help-mode.js" defer></script>
         <script src="src/scripts/main.js" defer></script>
     </head>
@@ -57,9 +54,8 @@
                 <label id="edit-icon">
                     <span class="trn">Icon</span>
                     <select name="edit-icon" id="e-icon-type">
-                        <option value="auto" class="trn">Website favicon</option>
+                        <option value="auto" class="trn">Default icon</option>
                         <option value="file" class="trn">Local file</option>
-                        <option value="url" class="trn">URL</option>
                     </select>
                 </label>
 
@@ -67,18 +63,6 @@
                     <span class="trn">File</span>
                     <input id="e-icon-file" type="file" name="edit-icon-file" accept="image/*" />
                     <span id="e-icon-file-label" class="trn">No file chosen</span>
-                </label>
-
-                <label id="edit-icon-url">
-                    <span class="trn">URL</span>
-                    <input
-                        id="e-icon-url"
-                        type="url"
-                        name="e-icon-url"
-                        maxlength="7600"
-                        autocomplete="off"
-                        placeholder="https://example.com/favicon.ico"
-                    />
                 </label>
 
                 <hr />
@@ -90,14 +74,6 @@
                     </svg>
 
                     <span class="trn">Delete something</span>
-                </button>
-
-                <button type="submit" id="edit-refresh">
-                    <svg class="contextmenu-icon" aria-hidden="true">
-                        <use href="src/assets/interface/contextmenu-sprites.svg#contextmenu-refresh"></use>
-                    </svg>
-
-                    <span class="trn">Refresh icon</span>
                 </button>
 
                 <button type="submit" id="edit-add">
@@ -157,13 +133,13 @@
                 <button
                     data-action="openTheseSettings"
                     data-attribute="main_title"
-                    title="Open the weather settings"
-                    aria-label="Open the weather settings"
+                    title="Open the greetings settings"
+                    aria-label="Open the greetings settings"
                 >
                     <svg class="contextmenu-icon" aria-hidden="true">
                         <use href="src/assets/interface/contextmenu-sprites.svg#contextmenu-weather"></use>
                     </svg>
-                    <span class="trn">Edit weather & greetings</span>
+                    <span class="trn">Edit greetings settings</span>
                 </button>
 
                 <button
@@ -283,8 +259,6 @@
 
             <div id="background-actions">
                 <hr />
-                <a id="download-background"></a>
-
                 <div class="buttons">
                     <button
                         id="b_interface-background-mute"
@@ -307,40 +281,6 @@
                         </span>
 
                         <span class="trn" id="interface-background-unmute-string">Unmute video background</span>
-                    </button>
-
-                    <button
-                        id="b_interface-background-download"
-                        title="Download the current background"
-                        aria-label="Download the current background"
-                        class="idle"
-                    >
-                        <span id="idle-download" class="iconContainer">
-                            <svg class="contextmenu-icon" aria-hidden="true">
-                                <use
-                                    href="src/assets/interface/contextmenu-sprites.svg#contextmenu-background-download"
-                                >
-                                </use>
-                            </svg>
-                        </span>
-
-                        <span id="is-downloading" class="iconContainer">
-                            <svg
-                                class="spin"
-                                fill="currentColor"
-                                viewBox="0 0 24 24"
-                                xmlns="http://www.w3.org/2000/svg"
-                            >
-                                <path
-                                    d="M12,1A11,11,0,1,0,23,12,11,11,0,0,0,12,1Zm0,19a8,8,0,1,1,8-8A8,8,0,0,1,12,20Z"
-                                    opacity=".25"
-                                />
-                                <path
-                                    d="M12,4a8,8,0,0,1,7.89,6.7A1.53,1.53,0,0,0,21.38,12h0a1.5,1.5,0,0,0,1.48-1.75,11,11,0,0,0-21.72,0A1.5,1.5,0,0,0,2.62,12h0a1.53,1.53,0,0,0,1.49-1.3A8,8,0,0,1,12,4Z"
-                                />
-                            </svg>
-                        </span>
-                        <span class="trn">Download background</span>
                     </button>
 
                     <button
@@ -465,7 +405,7 @@
             </div>
         </dialog>
 
-        <div id="background-wrapper" class="hidden" data-type="images" data-texture="none">
+        <div id="background-wrapper" class="hidden" data-type="color" data-texture="none">
             <div id="background-media"></div>
             <div id="background-color"></div>
             <div id="background-texture"></div>
@@ -524,32 +464,6 @@
                     <span id="greeting"></span>
                     <span id="greeting-name"></span>
                 </h2>
-
-                <a id="weather" class="wait init" rel="noreferrer">
-                    <p id="description" data-hide="weatherdesc">
-                        <span id="current"><span id="current-desc"></span><span id="current-temp"><span
-                                    id="current-a"
-                                ></span><span class="temp" id="current-temp-a"><span class="temp-value"></span><span
-                                        class="temp-unit"
-                                    ></span></span><span id="current-b"></span><span
-                                    class="temp"
-                                    id="current-temp-b"
-                                ><span class="temp-value"></span><span
-                                        class="temp-unit"
-                                    ></span></span></span></span><span id="forecast"><span id="forecast-a"></span><span
-                                class="temp"
-                            ><span class="temp-value"></span><span class="temp-unit"></span></span><span
-                                id="forecast-b"
-                            ></span></span><span id="dotContainer"></span>
-                    </p>
-
-                    <div id="tempContainer" data-hide="weathericon">
-                        <svg class="weather-icon" aria-hidden="true">
-                            <use href="src/assets/interface/weather-sprites.svg#weather-day-overcastclouds"></use>
-                        </svg>
-                        <span class="temp"><span class="temp-value"></span><span class="temp-unit"></span></span>
-                    </div>
-                </a>
             </div>
 
             <div id="notes_container" class="hidden"></div>
@@ -580,8 +494,6 @@
                         </button>
                     </div>
                 </div>
-
-                <ul id="sb-suggestions"></ul>
             </form>
 
             <div id="pomodoro_container" class="hidden">
@@ -672,10 +584,6 @@
                 <p id="author"></p>
             </div>
         </main>
-
-        <div id="credit-container">
-            <div id="credit"></div>
-        </div>
 
         <div id="show-settings" data-hide="settingsicon">
             <button aria-label="Toggle settings menu" title="Toggle settings menu">
@@ -771,76 +679,6 @@
 
                     <span class="link-elem-title"></span>
                 </li>
-            </template>
-
-            <template id="popup-template">
-                <div id="popup">
-                    <div id="popup_text">
-                        <div id="popup_close" tabindex="0">✕</div>
-                        <img id="popup_icon" src="src/assets/interface/version-22-promo.png" alt="Version 22 icon" />
-                        <p id="popup_desc"></p>
-                    </div>
-                    <div id="popup_buttons"></div>
-                </div>
-            </template>
-
-            <template id="supporters-modal-template">
-                <div id="supporters-modal-container">
-                    <canvas id="glitter"></canvas>
-                    <dialog id="supporters-modal">
-                        <button id="supporters-modal-close" tabindex="0">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-                            </svg>
-                        </button>
-
-                        <main>
-                            <header>
-                                <h2>✨ <span></span> ✨</h2>
-                                <p></p>
-                            </header>
-
-                            <section>
-                                <div id="supporters-monthly">
-                                    <h3></h3>
-                                    <ul></ul>
-                                </div>
-
-                                <div id="supporters-once">
-                                    <h3></h3>
-                                    <ul></ul>
-                                </div>
-                            </section>
-
-                            <span class="error"></span>
-                        </main>
-
-                        <footer>
-                            <p></p>
-
-                            <a
-                                id="donate-button"
-                                href="https://ko-fi.com/bonjourr"
-                                title="Donate on Bonjourr's Ko-Fi page"
-                            >
-                                <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke-width="1.5"
-                                    stroke="currentColor"
-                                >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
-                                    />
-                                </svg>
-                                <span id="donate-button-text" class="trn"></span>
-                            </a>
-                        </footer>
-                    </dialog>
-                </div>
             </template>
 
             <template id="opera-explainer-template">
